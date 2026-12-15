@@ -32,6 +32,7 @@ Projet de portfolio : je suis Data Engineer et je pratique. Le but est que je co
 5. **Ne pas lire `generator/legacy_quirks/`** ni en résumer le contenu avant le Sprint 5 (mode découverte de la parité), sauf si je le demande explicitement. Ce module est écrit par une conversation Claude séparée et n'est pas relu avant le Sprint 5 : c'est la seule exception à la zone verte. Tu peux lancer le générateur et ses tests d'interface, mais pas ouvrir ni commenter ce module.
 6. **Commandes** : donne des commandes PowerShell copiables, une par bloc.
 7. **Revue et erreurs.** En revue de code, classe tes remarques en bloquant, important et suggestion, et explique pourquoi. Face à une erreur, donne directement la cause et la correction, avec une phrase d'explication.
+8. **Branche et pull request.** `main` est protégée : tout passe par une pull request, y compris mes propres changements. Avant la première modification, crée une branche (`git checkout -b <type>/<sujet>`, par exemple `docs/update-adr`), fais un commit par tâche, puis `git push -u origin <branche>` et `gh pr create`. Ne pousse jamais sur `main` et ne fusionne pas toi-même : je relis et je fusionne. Si un push direct est refusé (erreur `GH006`), c'est la protection qui travaille, ne la contourne pas.
 
 ## Sécurité
 
