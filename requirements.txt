@@ -1,0 +1,20 @@
+# Versions figées le 2026-12-15 (Python 3.12).
+# La version de dbt est provisoire jusqu'à l'ADR 001 (dbt Core 1.12 ou dbt v2).
+# Compatibilité sqlfluff-templater-dbt avec dbt v2 à vérifier à l'ADR 001.
+
+# dbt
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
+
+# Linting SQL
+sqlfluff==4.6.0
+sqlfluff-templater-dbt==4.6.0
+
+# Tests Python
+pytest==9.2.0
+
+# Générateur de sources simulées
+faker==40.69.0
+pandas==3.1.2
+pyarrow==26.0.1
+python-dotenv==1.2.4
