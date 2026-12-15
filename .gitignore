@@ -1,4 +1,4 @@
-# ── Secrets et credentials ──────────────────────────────────────────────────
+# Secrets et credentials
 .env
 .env.*
 !.env.example
@@ -9,7 +9,7 @@ rsa_key*
 keys/
 profiles.yml
 
-# ── Python ───────────────────────────────────────────────────────────────────
+# Python
 .venv*/
 __pycache__/
 *.pyc
@@ -20,7 +20,7 @@ dist/
 build/
 .pytest_cache/
 
-# ── Terraform ────────────────────────────────────────────────────────────────
+# Terraform
 .terraform/
 .terraform.lock.hcl
 *.tfstate
@@ -28,22 +28,22 @@ build/
 *.tfvars
 !*.tfvars.example
 
-# ── Claude Code ──────────────────────────────────────────────────────────────
+# Claude Code
 .claude/settings.local.json
 
-# ── dbt ──────────────────────────────────────────────────────────────────────
+# dbt
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
 
-# ── Générateur et données générées ───────────────────────────────────────────
+# Generateur et donnees generees
 generator/output/
 *.parquet
 *.csv
 !dbt/seeds/**/*.csv
 !dbt/tests/golden/**/*.csv
 
-# ── Éditeurs et OS ───────────────────────────────────────────────────────────
+# Editeurs et OS
 .idea/
 .vscode/
 *.DS_Store
