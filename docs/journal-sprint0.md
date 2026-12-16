@@ -14,7 +14,7 @@ Journal tenu par Alan. Il ne contient aucune valeur de secret : seulement des no
 | Poste | Chemin du repo | OneDrive |
 |---|---|---|
 | PC 1 | `C:\Users\alana\Documents\de-leaning\terminal_ops_platform` | non |
-| PC 2 (alan-pcp) | `C:\Users\alana\Documents\de-leaning\terminal_ops_platform` | non synchronisé |
+| PC 2 | `C:\Users\alana\Documents\de-leaning\terminal_ops_platform` | non synchronisé |
 
 Le PC 2 a d'abord reçu le repo dans `C:\Users\alana\OneDrive\Documents\de-leaning\...`, un dossier marqué OneDrive mais non synchronisé. Une migration hors d'OneDrive était prévue. Les deux postes doivent ensuite partager le même chemin.
 
@@ -71,7 +71,7 @@ Le PC 2 a d'abord reçu le repo dans `C:\Users\alana\OneDrive\Documents\de-leani
 - Connexion, dbt, Terraform et Airflow validés avec la nouvelle clé.
 - Décision : je garde les anciennes clés, y compris les 4 copies locales et celle d'OneDrive. Elles ne sont plus enregistrées dans Snowflake, donc elles n'ouvrent plus d'accès. À contrôler : `DESC USER ALANANDRE19`, empreintes `RSA_PUBLIC_KEY_FP` et `RSA_PUBLIC_KEY_2_FP`.
 
-**Rôle par défaut** : passé de `ACCOUNTADMIN` à `SYSADMIN`, vérifié par une nouvelle connexion.
+**Rôle par défaut** : passé de `ACCOUNTADMIN` à `SYSADMIN`, vérifié par une nouvelle connexion. Décision confirmée par Alan.
 
 **Reste à décider** : `DEFAULT_SECONDARY_ROLES`. Avec `ALL`, la session garde les droits d'`ACCOUNTADMIN` même en `SYSADMIN`. Recommandation : `ALTER USER ALANANDRE19 SET DEFAULT_SECONDARY_ROLES = ();`
 
@@ -79,6 +79,5 @@ Le PC 2 a d'abord reçu le repo dans `C:\Users\alana\OneDrive\Documents\de-leani
 
 - Migration du PC 2 hors d'OneDrive (copie seulement, ancien dossier gardé quelques semaines).
 - Décision sur `DEFAULT_SECONDARY_ROLES`.
-- Vider `C:\projets` sur le PC 1 si le repo déplacé s'ouvre bien et que `git status` est propre.
 - Ajouter le contrôle d'état obligatoire sur `main` avec le premier workflow CI.
 - Compléter J1.
