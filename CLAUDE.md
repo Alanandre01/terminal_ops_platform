@@ -1,6 +1,6 @@
 # CLAUDE.md - terminal_ops_platform
 
-Contexte et règles de travail pour Claude Code sur ce repo. Le plan complet du projet et le backlog technique sont tenus hors du repo, dans mes notes ; le journal de sprint est dans docs/. Je te les indique quand une tâche en a besoin.
+Contexte et règles de travail pour Claude Code sur ce repo. Le plan complet du projet, le backlog technique et les journaux de sprint sont tenus hors du repo, dans mes notes ; je te les indique quand une tâche en a besoin.
 
 ## Contexte
 
@@ -36,7 +36,7 @@ Projet de portfolio : je suis Data Engineer et je pratique. Le but est que je co
 
 ## Sécurité
 
-- Rôle Snowflake des sessions de développement (les miennes et les tiennes) : `SYSADMIN`, propriétaire des schémas `DBT_ALAN_*`, lecture seule ailleurs. `TOP_LOADER` et `TOP_TRANSFORMER` sont réservés à l'utilisateur de service (`run_day.py`, DAG). Jamais `ACCOUNTADMIN`, sauf le bootstrap documenté que je lance moi-même.
+- Rôle Snowflake des sessions de développement (les miennes et les tiennes) : `TOP_DEVELOPER`, propriétaire des schémas `DBT_ALAN_*`, lecture seule ailleurs. `TOP_LOADER` et `TOP_TRANSFORMER` sont réservés à l'utilisateur de service (`run_day.py`, DAG). Jamais `ACCOUNTADMIN`, sauf le bootstrap documenté que je lance moi-même.
 - Authentification par clé RSA. Les credentials passent par des variables d'environnement ou un `.env` ignoré par git. `profiles.yml` reste dans `~/.dbt/`.
 - N'affiche jamais le contenu d'un fichier de clé, d'un `.env` ou d'une variable de mot de passe. Pour vérifier qu'une variable secrète existe, n'affiche que son nom ou sa longueur.
 - Ne lance pas `terraform apply`, `DROP`, `TRUNCATE`, `ALTER SCHEMA ... SWAP`, un backfill Airflow ou un `COPY INTO` vers `cdp_export/` sans mon accord explicite.
