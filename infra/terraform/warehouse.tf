@@ -12,6 +12,11 @@ resource "snowflake_warehouse" "top_wh" {
   auto_suspend   = 60
   auto_resume    = "true"
 
+  # Sans ces deux lignes, Snowflake choisit la génération 2 (1,35 crédit par heure en XS
+  # sur AWS, contre 1) et la Query Acceleration, facturée hors du resource monitor.
+  generation                = "1"
+  enable_query_acceleration = "false"
+
   lifecycle {
     prevent_destroy = true
     ignore_changes  = [resource_monitor]

@@ -5,6 +5,7 @@ Objets Snowflake et S3 du projet. Décisions : ADR 004 (ingestion) et ADR 008 (e
 | Fichier | Contenu |
 |---------|---------|
 | `bootstrap/snowflake.sql` | Rôle `TOP_TERRAFORM`, warehouse `TOP_WH` et son plafond, lancé à la main en `ACCOUNTADMIN` |
+| `bootstrap/aws_policy.json` | Droits S3 de l'utilisateur AWS, limités aux buckets `ostrea-terminals-*` |
 | `databases.tf` | `TOP_RAW`, `TOP_ANALYTICS`, `TOP_DEV` et leurs schémas |
 | `roles.tf`, `grants.tf` | Cinq rôles et leurs droits |
 | `service_user.tf` | Utilisateur de service `TOP_SERVICE`, une clé RSA par poste |
@@ -13,7 +14,8 @@ Objets Snowflake et S3 du projet. Décisions : ADR 004 (ingestion) et ADR 008 (e
 
 ## Première installation
 
-1. Créer le bucket de l'état :
+1. Avec un administrateur AWS, attacher `bootstrap/aws_policy.json` à l'utilisateur qui lance Terraform.
+2. Créer le bucket de l'état :
 
 ```powershell
 aws s3api create-bucket --bucket ostrea-terminals-tfstate --region eu-west-1 --create-bucket-configuration LocationConstraint=eu-west-1
@@ -27,8 +29,8 @@ aws s3api put-bucket-versioning --bucket ostrea-terminals-tfstate --versioning-c
 aws s3api put-public-access-block --bucket ostrea-terminals-tfstate --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 ```
 
-2. Lancer `bootstrap/snowflake.sql` dans Snowsight.
-3. Copier `terraform.tfvars.example` en `terraform.tfvars` et renseigner les valeurs.
+3. Lancer `bootstrap/snowflake.sql` dans Snowsight.
+4. Copier `terraform.tfvars.example` en `terraform.tfvars` et renseigner les valeurs.
 
 ## Utilisation
 
