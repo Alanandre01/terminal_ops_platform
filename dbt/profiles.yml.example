@@ -1,0 +1,16 @@
+# À ajouter dans ~/.dbt/profiles.yml, jamais dans le repo.
+# SNOWFLAKE_ACCOUNT et SNOWFLAKE_USER sont des variables d'environnement du poste.
+# La cible prod, réservée à TOP_SERVICE, arrive avec run_day.py (Sprint 3).
+terminal_ops_platform:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: C:/Users/<vous>/.snowflake/keys/rsa_key_<poste>.p8
+      role: TOP_DEVELOPER
+      warehouse: TOP_WH
+      database: TOP_DEV
+      schema: DBT_ALAN
+      threads: 4
