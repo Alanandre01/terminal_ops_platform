@@ -1,0 +1,6 @@
+# Copier en terraform.tfvars (ignoré par git) et renseigner les valeurs.
+# Seul le chemin de la clé change d'un poste à l'autre.
+snowflake_organization_name = "<organisation>"
+snowflake_account_name      = "<compte>"
+snowflake_user              = "<votre_utilisateur>"
+snowflake_private_key_path  = "C:/Users/<vous>/.snowflake/keys/rsa_key_<poste>.p8"

@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BucketsDuProjet",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::ostrea-terminals-*",
+        "arn:aws:s3:::ostrea-terminals-*/*"
+      ]
+    },
+    {
+      "Sid": "JamaisSupprimerUnBucket",
+      "Effect": "Deny",
+      "Action": "s3:DeleteBucket",
+      "Resource": "arn:aws:s3:::ostrea-terminals-*"
+    }
+  ]
+}
