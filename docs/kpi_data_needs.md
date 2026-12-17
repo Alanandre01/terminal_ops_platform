@@ -147,12 +147,13 @@ La comparaison se fait par terminal, jour et KPI. Pour chaque valeur, l'extrait 
 
 Les escales y portent le numéro d'escale du TOS. Les règles de calcul de l'ancien reporting ne sont pas décrites ici : les retrouver est le but du shadow run.
 
+L'ordre des versions d'un même enregistrement et la forme du fichier rectificatif de Gamma sont fixés dans `docs/interface_agreement.md`.
+
 ## Points à trancher plus tard
 
 | Point | Où |
 |-------|----|
-| Ordre des versions d'un même mouvement : numéro de version dans Beta, date du fichier dans Alpha et Gamma | `generator/SPEC.md`, Sprint 1 |
-| Distinguer le fichier rectificatif de Gamma du fichier normal du lendemain | `docs/interface_agreement.md`, Sprint 0 |
+| Forme des corrections à l'intérieur d'un fichier (ligne annulée dans Alpha, numéro de version dans Beta) | `generator/SPEC.md`, Sprint 1 |
 | Capacité de chaque terminal et niveau du stock initial | `generator/SPEC.md`, Sprint 1 |
 | Affectation des engins, utile à leur historisation | `generator/SPEC.md`, Sprint 1 |
 | Conteneur en restow : compté ou non dans le stock du parc entre ses deux levages | `docs/kpi_specs.md`, Sprint 4 |
