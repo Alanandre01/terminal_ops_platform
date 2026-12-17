@@ -11,11 +11,11 @@ Projet de portfolio : je suis Data Engineer et je pratique. Le but est que je co
 ## Stack
 
 - Snowflake (warehouse XS, auto-suspend 60 s, resource monitor)
-- dbt, version fixée par l'ADR 001 (dbt Core 1.12 ou dbt v2), avec l'adaptateur Snowflake (unit tests, contracts, model versions, snapshots), packages : dbt_utils, dbt-audit-helper (versions figées dans `packages.yml`)
+- dbt v2, distribution `dbt` (ADR 001), version figée dans `requirements.txt` (unit tests, contracts, model versions, snapshots), linting par `dbt lint`, packages : dbt_utils, dbt-audit-helper (versions figées dans `packages.yml`). Ne pas installer `dbt-core`, `dbt-snowflake` ni `sqlfluff` dans le même venv
 - Airflow 3 en Docker local, avec un `docker-compose` propre à ce repo dans `orchestration/` (repris de l'environnement durci au Mois 4, image en Python 3.12) : DAG `terminal_ops_daily`, dbt lancé en `BashOperator`
 - Pas de Spark ni de Databricks dans ce repo (ADR 011)
-- Amazon S3 : `landing/` (sources) et `cdp_export/` (export du contrat)
-- Python 3.12 partout, en local comme dans l'image Airflow, parce que datacontract-cli ne supporte que Python 3.10 à 3.12 : générateur de sources, exporteur, rapport de parité, `run_day.py`. Même version de dbt figée en local et dans l'image (ADR 001). datacontract-cli dans un venv séparé si ses dépendances entrent en conflit avec celles de dbt
+- Amazon S3 : `landing/` (sources, décrites dans `docs/interface_agreement.md`, jamais modifiées ni supprimées) et `cdp_export/` (export du contrat)
+- Python 3.12 partout, en local comme dans l'image Airflow, pour n'avoir qu'une version à tester : générateur de sources, exporteur, rapport de parité, `run_day.py`. Même version de dbt figée en local et dans l'image (ADR 001). datacontract-cli dans un venv séparé : son connecteur Snowflake exige pandas 2, le projet utilise pandas 3
 - datacontract-cli (contrat ODCS v3.1, un fichier par version de modèle), authentification Snowflake par clé (`DATACONTRACT_SNOWFLAKE_PRIVATE_KEY_PATH`)
 - Terraform (Snowflake + S3), GitHub Actions
 - Deux postes de travail Windows (PowerShell, VS Code) : le code passe uniquement par GitHub (`git pull` en début de séance, `git push` en fin de séance), jamais par Google Drive. `.venv`, `.env` et `~/.dbt/profiles.yml` sont propres à chaque poste ; une clé RSA par poste ; état Terraform dans un backend S3 avec verrou, jamais en local
@@ -45,9 +45,11 @@ Projet de portfolio : je suis Data Engineer et je pratique. Le but est que je co
 ## Conventions
 
 - Documentation en français, termes techniques en anglais. Runbook et onboarding (`docs/handover/`) en anglais.
-- SQL : mots-clés en majuscules, CTE nommées, une CTE par étape logique, `sqlfluff` (dialecte snowflake).
+- SQL : mots-clés en majuscules, CTE nommées, une CTE par étape logique, `dbt lint` (règles dans `.sqlfluff`, dialecte snowflake).
+- Développement sur Snowflake, trois jours de données par défaut en `dev` ; `dbt parse` et `dbt lint` avant tout `dbt build`, toujours avec `--select` (ADR 008).
+- Clés Silver : `dbt_utils.generate_surrogate_key` sur (`source_system`, `terminal_id`, identifiant source), dans cet ordre (ADR 003).
 - Horodatages Silver et Gold en UTC (`timestamp_ntz`, suffixe `_utc`) ; `business_date` calculée selon l'ADR 002.
-- Chaque modèle Silver porte les colonnes de traçabilité : `source_system`, `source_record_id`, `source_file`, `loaded_at`, `mapping_version`.
+- Chaque modèle Silver porte les colonnes de traçabilité : `source_system`, `terminal_id`, `source_record_id`, `source_file`, `loaded_at`, `mapping_version`.
 - Modèles publiés : `contract: enforced`, changement cassant = nouvelle version de modèle + `deprecation_date` + entrée dans `contracts/CHANGELOG.md`.
 - Tests : `severity: error` pour ce qui bloque la publication, `severity: warn` pour ce qui alerte seulement ; chaque choix documenté.
 
@@ -93,6 +95,10 @@ terminal_ops_platform/
 
 ```powershell
 python generator/generate.py --start 2026-10-01 --days 30 --seed 42
+```
+
+```powershell
+dbt lint
 ```
 
 ```powershell
