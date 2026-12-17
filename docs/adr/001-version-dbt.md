@@ -39,7 +39,7 @@ Essai du 17 décembre 2026 sur un mini-projet : un seed, un modèle incrémental
 | `dbt parse` en 1.12.8, même projet | Réussi |
 | Installation de la 2.0.20 sous Windows, Python 3.12 | Réussie |
 
-Rien n'a encore été exécuté sur Snowflake avec la v2.
+L'exécution sur Snowflake est décrite plus bas.
 
 ## Décision
 
@@ -56,10 +56,17 @@ Le projet part de zéro : il n'y a aucun code à migrer, et commencer sur l'anci
 - La licence propriétaire n'empêche pas de lancer le projet gratuitement. Le code du repo n'en dépend pas.
 - Repli : si une fonction échoue sur Snowflake, revenir à dbt Core 1.12. Les modèles de l'essai passent dans les deux versions ; il faudrait remettre `sqlfluff`.
 
-## À vérifier au Sprint 1
+## Vérification sur Snowflake (17 décembre 2026)
 
-- `dbt debug` avec la clé RSA de chaque poste.
-- Un modèle incrémental `merge` sous contrat, exécuté sur Snowflake.
+Essai avec dbt 2.0.20, le rôle `TOP_DEVELOPER` et la clé RSA du PC 2.
+
+| Test | Résultat |
+|------|----------|
+| `dbt debug` | Connexion réussie |
+| Modèle incrémental `merge` sous contrat, exécuté deux fois | 3 lignes après chaque exécution, statut mis à jour par un `MERGE` |
+| Modèle dont une colonne n'a pas le type du contrat | Refusé, aucune table créée |
+
+Reste à faire : `dbt debug` sur le PC 1. Les snapshots et `microbatch` seront exécutés sur Snowflake au sprint qui les utilise.
 
 ## Sources
 
