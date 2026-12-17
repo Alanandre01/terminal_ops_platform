@@ -35,12 +35,13 @@ Trois contraintes pèsent sur le choix :
 
 | Environnement | Schémas | Rôle | Lancé par |
 |---------------|---------|------|-----------|
-| `dev` | `DBT_ALAN_*` | `TOP_DEVELOPER` | Moi ou Claude Code |
+| `dev` | `DBT_ALAN_*`, dans la base `TOP_DEV` | `TOP_DEVELOPER` | Moi ou Claude Code |
 | `ci` | Aucun au Sprint 1, à décider au Sprint 6 | À décider au Sprint 6 | GitHub Actions |
 | `prod` | Schémas finaux de `TOP_ANALYTICS` | `TOP_LOADER` pour le chargement, `TOP_TRANSFORMER` pour dbt | Utilisateur de service |
 
 2. **Trois jours de données par défaut en développement**, du 24 au 26 octobre 2026. La période contient le changement d'heure du 25. Une variable dbt l'élargit au besoin.
-3. **La protection de la production est un privilège, pas une consigne.** `TOP_DEVELOPER` possède ses schémas `DBT_ALAN_*` et n'a que la lecture ailleurs.
+3. **La protection de la production est un privilège, pas une consigne.** `TOP_DEVELOPER` possède ses schémas `DBT_ALAN_*` et n'a que la lecture ailleurs. Ils sont dans une base à part, `TOP_DEV` : avec le droit de créer des schémas dans `TOP_ANALYTICS`, il pourrait y créer `SILVER` ou `GOLD` avant la production.
+4. **Les schémas de production appartiennent à `TOP_TERRAFORM`.** `TOP_LOADER` et `TOP_TRANSFORMER` y créent des tables et des vues, mais ne peuvent pas supprimer un schéma. Les schémas `SILVER`, `GOLD` et `AUDIT` dépendent de l'ADR 009.
 
 ### Deux postes
 
