@@ -2,7 +2,7 @@
 # la versionner garantit le même plan sur les deux postes.
 locals {
   service_public_keys = {
-    pc1 = null # à générer sur le PC 1
+    pc1 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqSE3isYH/XRKe2fRQ3kd1c8TlpegaEnEQOCWufB0thnUtfiGB2xqmzRzLlqPSyPwgyWAtcrfKn5KL9hAud6lSPY0ZzGeOdUcKindp8zSVT/YXGl9vG2bp7AiF+mQcAgOj43WLhzRN6LKtdNOOpsv/pROvnRu6YO18d8Z19iu6z4L1DATO08S8BQ5KlV19yc3FNSlhoPEX7Hx/mnFnTRMD60GjY1kR2SJ1SRXldTtt9DN7FmBAtBIw8XeoPcPwMiqDEDxtrHOxYf35TwEeriq+fSgqi0uuUi++YypQNgHsVpmWTwLb6ewyykmQ2mFfcmOsvDWx3MignnrGX1EgDmRBQIDAQAB"
     pc2 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsD2iKnYDe0A1x0lH4n++qO5fY8jjabitTBVr1LkzbEqjSiJX0k+NkN64ZekGrJtmITPGavFbckbyIvvPcyMgXC18uAcPzCnMFEDMrYzfYbfTGcM8hvbMFh89pvzLN8GRVmHa+MyT6zjELlsx/IxY2gOfJPYYeLdQjhzRPJPJRlKvr3hR/rxYFe9InrPYzZYtm5Zvgo/y+8ElOCx/ZtBNp1Db4dqt/ko/fYDx0hgP7MoKF/5uln9KdvKncIeFViQH0adh80N2DyCl1qK5LfdGeQCX57EhipK5ZODOBtzoTO8PRAMh9VhgKjnunkDf2Y7X4TO3GS//ylDtAPM5pNU4+wIDAQAB"
   }
 }
