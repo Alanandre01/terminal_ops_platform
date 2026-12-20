@@ -1,0 +1,5 @@
+locode,country_code,location_code,name,name_without_diacritics,subdivision,status,function,coordinates,last_update_yymm
+FRDKK,FR,DKK,Dunkerque,Dunkerque,59,AF,12--5---,5102N 00223E,1901
+FRFOS,FR,FOS,Fos-sur-Mer,Fos-sur-Mer,13,AF,123---7-,4326N 00456E,2101
+FRLEH,FR,LEH,Le Havre,Le Havre,76,AF,12345---,4930N 00006E,1901
+FRMTX,FR,MTX,Montoir-de-Bretagne,Montoir-de-Bretagne,44,AF,123-----,4720N 00209W,0212

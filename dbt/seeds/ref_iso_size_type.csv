@@ -1,0 +1,7 @@
+iso_type_code,length_ft,height_ft,type_group_code,type_group_label,teu
+22G1,20,8.5,G1,general purpose (passive vents),1
+22R1,20,8.5,R1,refrigerated (reefer),1
+42G1,40,8.5,G1,general purpose (passive vents),2
+45G1,40,9.5,G1,general purpose (passive vents),2
+45R1,40,9.5,R1,refrigerated (reefer),2
+L5G1,45,9.5,G1,general purpose (passive vents),2.25
