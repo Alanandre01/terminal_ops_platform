@@ -1,0 +1,108 @@
+version: 2
+
+# Référentiels externes (préfixe ref_). Source, date de récupération et notes : docs/referentiels.md.
+seeds:
+  - name: ref_unlocode
+    description: >
+      UN/LOCODE : les quatre ports du projet (Le Havre, Fos-sur-Mer, Dunkerque, Montoir-de-Bretagne), 4 lignes.
+      Source : miroir datasets/un-locode (GitHub), fichier data/code-list.csv, dernière mise à jour du fichier
+      le 1 décembre 2026 (commit 80ec017), récupéré le 20 décembre 2026. Amont : UNECE, unlocode-latest.zip.
+      Construit par ingestion/referentials/build_ref_unlocode.py. Licence des données non clarifiée, d'où le
+      périmètre réduit : voir docs/referentiels.md.
+    config:
+      # Les codes gardent leurs zéros de tête (subdivision 04, date 0212) : jamais de typage automatique.
+      column_types:
+        locode: varchar
+        country_code: varchar
+        location_code: varchar
+        name: varchar
+        name_without_diacritics: varchar
+        subdivision: varchar
+        status: varchar
+        function: varchar
+        coordinates: varchar
+        last_update_yymm: varchar
+      meta:
+        source: "UN/LOCODE, UNECE, via le miroir datasets/un-locode"
+        source_commit: "80ec01709bdd021998e3e5e72ef948e3b79e1f7e"
+        source_file_sha256: "1dc3bf5baf762ae644ec4247fefcb58f92cb1720fa84170417d71598b77843f0"
+        retrieved_on: "2026-12-20"
+    columns:
+      - name: locode
+        description: "Code UN/LOCODE en cinq caractères : pays (2) puis lieu (3). Clé du seed."
+        data_tests:
+          - unique
+          - not_null
+      - name: country_code
+        description: "Code pays ISO 3166 sur deux lettres. Toujours FR dans ce seed."
+        data_tests:
+          - not_null
+      - name: location_code
+        description: "Code du lieu sur trois caractères."
+        data_tests:
+          - not_null
+      - name: name
+        description: "Nom du lieu, avec diacritiques."
+      - name: name_without_diacritics
+        description: "Nom du lieu, sans diacritiques."
+      - name: subdivision
+        description: "Code de subdivision (département pour la France), tel quel dans le fichier source."
+      - name: status
+        description: "Indicateur de statut UN/LOCODE (par exemple AF : approuvé par un gouvernement, RL : reconnu)."
+      - name: function
+        description: "Huit positions ; la première vaut 1 pour un port maritime. Un tiret marque l'absence de la fonction."
+        data_tests:
+          - not_null
+      - name: coordinates
+        description: "Latitude et longitude au format du fichier source (par exemple 4930N 00006E). Peut être vide."
+      - name: last_update_yymm
+        description: "Année et mois de la dernière mise à jour de la ligne, au format AAMM, tel quel dans le fichier source."
+
+  - name: ref_iso_size_type
+    description: >
+      Codes taille-type ISO 6346 des six types qui apparaissent dans les sources : longueur, hauteur, groupe de
+      type et TEU (1 pour 20 pieds, 2 pour 40 pieds, 2,25 pour 45 pieds). Saisi à la main à partir des tableaux de
+      codes du BIC et de Hapag-Lloyd ; récupéré le 20 décembre 2026. Détail dans docs/referentiels.md.
+    config:
+      column_types:
+        iso_type_code: varchar
+        length_ft: number(3, 0)
+        height_ft: number(3, 1)
+        type_group_code: varchar
+        type_group_label: varchar
+        teu: number(4, 2)
+      meta:
+        source: "ISO 6346, tableaux du BIC (bic-code.org) et de Hapag-Lloyd"
+        retrieved_on: "2026-12-20"
+    columns:
+      - name: iso_type_code
+        description: "Code taille-type sur quatre caractères (par exemple 45G1). Clé du seed."
+        data_tests:
+          - unique
+          - not_null
+      - name: length_ft
+        description: "Longueur nominale du conteneur en pieds : 20, 40 ou 45."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [20, 40, 45]
+      - name: height_ft
+        description: "Hauteur en pieds : 8,5 (standard) ou 9,5 (high cube)."
+        data_tests:
+          - not_null
+      - name: type_group_code
+        description: "Deux derniers caractères du code : G1 (usage général, aérations passives) ou R1 (réfrigéré)."
+        data_tests:
+          - not_null
+      - name: type_group_label
+        description: "Libellé du groupe de type, en anglais."
+        data_tests:
+          - not_null
+      - name: teu
+        description: "Équivalent vingt pieds : 1 pour 20 pieds, 2 pour 40 pieds, 2,25 pour 45 pieds."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 2.25]
