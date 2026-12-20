@@ -8,6 +8,9 @@ dbt==2.0.20
 pytest==9.2.0
 
 # Générateur de sources simulées
+# Base des fuseaux horaires (IANA 2026f) : absente de Windows, imposée aussi sous Linux pour avoir
+# les mêmes règles de changement d'heure sur les deux postes et en CI.
+tzdata==2026.6
 faker==40.69.0
 pandas==3.1.2
 pyarrow==26.0.1
