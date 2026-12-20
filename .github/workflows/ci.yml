@@ -1,0 +1,87 @@
+# CI minimale (issue n° 8) : tests du générateur, puis dbt parse et dbt lint.
+# Aucun secret : le profil dbt est factice et aucune commande ne se connecte à Snowflake.
+# Les noms des jobs (pytest, dbt) sont ceux des vérifications obligatoires sur main.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Dépendances
+        run: python -m pip install -r requirements.txt
+
+      - name: Tests du générateur (deux générations complètes des 61 journées)
+        run: python -m pytest
+
+  dbt:
+    name: dbt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Dépendances
+        run: python -m pip install -r ../requirements.txt
+
+      - name: Profil dbt factice
+        # Compte et utilisateur bidon, chemin de clé inexistant : parse et lint ne se connectent pas.
+        run: |
+          mkdir -p "$RUNNER_TEMP/dbt-profiles"
+          cat > "$RUNNER_TEMP/dbt-profiles/profiles.yml" <<'PROFILE'
+          terminal_ops_platform:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: ci_dummy_account
+                user: ci_dummy_user
+                private_key_path: /nonexistent/ci_dummy_key.p8
+                role: TOP_DEVELOPER
+                warehouse: TOP_WH
+                database: TOP_DEV
+                schema: DBT_CI
+                threads: 1
+          PROFILE
+          echo "DBT_PROFILES_DIR=$RUNNER_TEMP/dbt-profiles" >> "$GITHUB_ENV"
+
+      - name: dbt deps
+        run: dbt deps
+
+      - name: dbt parse
+        run: dbt parse
+
+      - name: dbt lint
+        run: dbt lint
