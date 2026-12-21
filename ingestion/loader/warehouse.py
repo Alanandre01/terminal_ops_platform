@@ -18,22 +18,24 @@ from . import contract, sql
 from .checks import FileCheck
 from .deposit import Deposit, ManifestRef
 from .journal import FAILED, LOADED, LoadMismatch, LogRow
-from .settings import Settings
+from .settings import DATABASE, LOADER_ROLE, WAREHOUSE, Settings
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
 
 
 def connect(settings: Settings, query_tag: str):
-    s = settings.snowflake
+    """Session de `TOP_SERVICE` avec `TOP_LOADER`. Fuseau de session en UTC : sans lui, les
+    `CURRENT_TIMESTAMP()` (LOGGED_AT) prennent le fuseau par défaut du compte (America/Los_Angeles)."""
     return snowflake.connector.connect(
-        account=s["SNOWFLAKE_ACCOUNT"],
-        user=s["SNOWFLAKE_USER"],
+        account=settings.account,
+        user=settings.service_user,
         authenticator="SNOWFLAKE_JWT",
-        private_key_file=str(Path(s["SNOWFLAKE_PRIVATE_KEY_PATH"]).expanduser()),
-        role=s["SNOWFLAKE_ROLE"],
-        warehouse=s["SNOWFLAKE_WAREHOUSE"],
-        database=s["SNOWFLAKE_DATABASE"],
+        private_key_file=str(settings.private_key_path),
+        role=LOADER_ROLE,
+        warehouse=WAREHOUSE,
+        database=DATABASE,
         query_tag=query_tag,
+        timezone="UTC",
         autocommit=True,
     )
 

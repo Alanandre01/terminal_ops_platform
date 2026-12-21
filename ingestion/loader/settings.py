@@ -1,4 +1,9 @@
-"""Réglages du chargeur, lus dans l'environnement ou dans le `.env` du poste (jamais affichés)."""
+"""Réglages du chargeur, lus dans l'environnement ou dans le `.env` du poste (jamais affichés).
+
+L'utilisateur de service a ses propres noms de variables (`TOP_SERVICE_*`, décision 13 du J6) :
+`SNOWFLAKE_USER` et la clé de dbt désignent ton utilisateur sur le poste, et ne sont jamais lus ici.
+Le rôle, le warehouse et la base sont fixés par Terraform : ce sont des constantes, pas des réglages.
+"""
 
 from __future__ import annotations
 
@@ -11,12 +16,13 @@ from dotenv import dotenv_values, load_dotenv
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_BUCKET = "ostrea-terminals-data"
 LANDING_PREFIX = "landing/"
-LOADER_ROLE = "TOP_LOADER"
 
-SNOWFLAKE_KEYS = (
-    "SNOWFLAKE_ACCOUNT", "SNOWFLAKE_USER", "SNOWFLAKE_PRIVATE_KEY_PATH", "SNOWFLAKE_ROLE",
-    "SNOWFLAKE_WAREHOUSE", "SNOWFLAKE_DATABASE",
-)
+LOADER_ROLE = "TOP_LOADER"
+WAREHOUSE = "TOP_WH"
+DATABASE = "TOP_RAW"
+
+# Compte partagé avec dbt (même compte, autre utilisateur), puis identité du service.
+SNOWFLAKE_KEYS = ("SNOWFLAKE_ACCOUNT", "TOP_SERVICE_USER", "TOP_SERVICE_PRIVATE_KEY_PATH")
 AWS_KEYS = ("AWS_PROFILE", "AWS_REGION")
 
 
@@ -26,46 +32,44 @@ class SettingsError(RuntimeError):
 
 @dataclass(frozen=True)
 class Settings:
-    snowflake: dict[str, str]
+    account: str | None
+    service_user: str | None
+    private_key_path: Path | None
     aws_profile: str
     aws_region: str
     bucket: str = DATA_BUCKET
 
 
-def _shadowed_snowflake_keys(env_file: Path) -> list[str]:
-    """Noms des variables Snowflake dont la valeur de l'environnement diffère de celle du `.env`.
+def shadowed_keys(env_file: Path, keys: tuple[str, ...]) -> list[str]:
+    """Noms dont la valeur de l'environnement du poste diffère de celle du `.env`.
 
-    `load_dotenv(override=False)` laisse la variable du poste l'emporter : un `SNOWFLAKE_USER` resté
-    dans l'environnement ferait connecter le chargeur avec un autre utilisateur que celui du `.env`,
-    sans le dire. On ne compare que les noms présents des deux côtés, et on ne cite jamais les valeurs.
+    `load_dotenv(override=False)` laisse la variable du poste l'emporter, sans le dire. Seuls les
+    noms présents des deux côtés comptent : Airflow et la CI n'ont pas de `.env`, et un `.env` sans
+    variable du poste n'a rien à comparer. Les valeurs ne sont jamais citées.
     """
     from_file = dotenv_values(env_file)
-    return [
-        key for key in SNOWFLAKE_KEYS
-        if from_file.get(key) and os.environ.get(key) and from_file[key] != os.environ[key]
-    ]
+    return [key for key in keys if from_file.get(key) and os.environ.get(key) and from_file[key] != os.environ[key]]
 
 
 def load(need_snowflake: bool = True) -> Settings:
-    """Lit les variables ; en cas d'absence ou de conflit avec le `.env`, ne cite que leurs noms."""
+    """Lit les variables utiles à la commande ; en cas d'absence ou de conflit, ne cite que leurs noms."""
     env_file = REPO_ROOT / ".env"
-    if need_snowflake:
-        shadowed = _shadowed_snowflake_keys(env_file)
-        if shadowed:
-            raise SettingsError(
-                f"l'environnement du poste et le .env donnent des valeurs différentes pour : "
-                f"{', '.join(shadowed)}. Retire la variable de la session (Remove-Item Env:<NOM>) "
-                f"ou aligne le .env."
-            )
-    load_dotenv(env_file, override=False)
     wanted = AWS_KEYS + (SNOWFLAKE_KEYS if need_snowflake else ())
+    shadowed = shadowed_keys(env_file, wanted)
+    if shadowed:
+        raise SettingsError(
+            f"l'environnement du poste et le .env donnent des valeurs différentes pour : {', '.join(shadowed)}. "
+            f"Retire la variable de la session (Remove-Item Env:<NOM>) ou aligne le .env."
+        )
+    load_dotenv(env_file, override=False)
     missing = [key for key in wanted if not os.environ.get(key)]
     if missing:
         raise SettingsError(f"variables absentes du .env ou de l'environnement : {', '.join(missing)}")
-    snowflake = {key: os.environ[key] for key in SNOWFLAKE_KEYS if key in os.environ}
+
+    account = user = key_path = None
     if need_snowflake:
-        if snowflake["SNOWFLAKE_ROLE"].upper() != LOADER_ROLE:
-            raise SettingsError(f"SNOWFLAKE_ROLE doit valoir {LOADER_ROLE} pour le chargement")
-        if not Path(snowflake["SNOWFLAKE_PRIVATE_KEY_PATH"]).expanduser().is_file():
-            raise SettingsError("SNOWFLAKE_PRIVATE_KEY_PATH ne désigne pas un fichier existant")
-    return Settings(snowflake, os.environ["AWS_PROFILE"], os.environ["AWS_REGION"])
+        account, user = os.environ["SNOWFLAKE_ACCOUNT"], os.environ["TOP_SERVICE_USER"]
+        key_path = Path(os.environ["TOP_SERVICE_PRIVATE_KEY_PATH"]).expanduser()
+        if not key_path.is_file():
+            raise SettingsError("TOP_SERVICE_PRIVATE_KEY_PATH ne désigne pas un fichier existant")
+    return Settings(account, user, key_path, os.environ["AWS_PROFILE"], os.environ["AWS_REGION"])
