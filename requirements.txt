@@ -15,3 +15,9 @@ faker==40.69.0
 pandas==3.1.2
 pyarrow==26.0.1
 python-dotenv==1.2.4
+
+# Chargement dans Snowflake (ADR 004, J6, 21 décembre 2026)
+# Connexion par clé RSA avec TOP_SERVICE et TOP_LOADER
+snowflake-connector-python==5.4.0
+# Dépôt dans landing/ sans jamais réécrire un fichier (IfNoneMatch), contrôle des manifestes dans S3
+boto3==1.45.5
