@@ -4,6 +4,7 @@ locals {
     TOS_BETA  = "Dépôts du TOS Beta (T3), tels que reçus"
     TOS_GAMMA = "Dépôts du TOS Gamma (T4), tels que reçus"
     LEGACY    = "Extraits de l'ancien reporting"
+    INGESTION = "Manifestes des dépôts et journal de chargement"
   }
 
   # SILVER, GOLD et AUDIT attendent l'ADR 009 (Sprint 3).
