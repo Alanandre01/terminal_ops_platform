@@ -38,6 +38,11 @@ CREATE WAREHOUSE IF NOT EXISTS TOP_WH
 -- 3. Terraform gère ensuite le warehouse, mais ne peut pas retirer son plafond.
 GRANT OWNERSHIP ON WAREHOUSE TOP_WH TO ROLE TOP_TERRAFORM COPY CURRENT GRANTS;
 
+-- 4. Ajouté le 21 décembre 2026 (J6) : Terraform crée l'intégration de stockage vers S3
+--    (storage_integration.tf). Droit global, limité à la création d'intégrations.
+--    Sur un compte déjà installé : USE ROLE ACCOUNTADMIN; puis cette seule ligne.
+GRANT CREATE INTEGRATION ON ACCOUNT TO ROLE TOP_TERRAFORM;
+
 USE ROLE SYSADMIN;
 
 -- Contrôle : la colonne resource_monitor doit afficher RM_TOP_WH, et owner TOP_TERRAFORM.
