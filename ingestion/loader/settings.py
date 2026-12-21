@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_BUCKET = "ostrea-terminals-data"
@@ -32,9 +32,32 @@ class Settings:
     bucket: str = DATA_BUCKET
 
 
+def _shadowed_snowflake_keys(env_file: Path) -> list[str]:
+    """Noms des variables Snowflake dont la valeur de l'environnement diffère de celle du `.env`.
+
+    `load_dotenv(override=False)` laisse la variable du poste l'emporter : un `SNOWFLAKE_USER` resté
+    dans l'environnement ferait connecter le chargeur avec un autre utilisateur que celui du `.env`,
+    sans le dire. On ne compare que les noms présents des deux côtés, et on ne cite jamais les valeurs.
+    """
+    from_file = dotenv_values(env_file)
+    return [
+        key for key in SNOWFLAKE_KEYS
+        if from_file.get(key) and os.environ.get(key) and from_file[key] != os.environ[key]
+    ]
+
+
 def load(need_snowflake: bool = True) -> Settings:
-    """Lit les variables ; en cas d'absence, ne cite que leurs noms."""
-    load_dotenv(REPO_ROOT / ".env", override=False)
+    """Lit les variables ; en cas d'absence ou de conflit avec le `.env`, ne cite que leurs noms."""
+    env_file = REPO_ROOT / ".env"
+    if need_snowflake:
+        shadowed = _shadowed_snowflake_keys(env_file)
+        if shadowed:
+            raise SettingsError(
+                f"l'environnement du poste et le .env donnent des valeurs différentes pour : "
+                f"{', '.join(shadowed)}. Retire la variable de la session (Remove-Item Env:<NOM>) "
+                f"ou aligne le .env."
+            )
+    load_dotenv(env_file, override=False)
     wanted = AWS_KEYS + (SNOWFLAKE_KEYS if need_snowflake else ())
     missing = [key for key in wanted if not os.environ.get(key)]
     if missing:
