@@ -10,6 +10,8 @@ locals {
   landing_prefix         = "landing"
   snowflake_s3_role_name = "ostrea-terminals-snowflake-landing"
   snowflake_s3_role_arn  = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.snowflake_s3_role_name}"
+  # Créée une fois par un administrateur (bootstrap/aws_boundary_policy.json) : plafond de tout rôle du projet.
+  iam_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/ostrea-terminals-boundary"
 }
 
 # Exige CREATE INTEGRATION pour TOP_TERRAFORM (bootstrap/snowflake.sql, étape 4).
@@ -25,6 +27,9 @@ resource "snowflake_storage_integration_aws" "landing" {
 resource "aws_iam_role" "snowflake_landing" {
   name        = local.snowflake_s3_role_name
   description = "Endossé par Snowflake (intégration TOP_S3_LANDING) pour lire landing/"
+
+  # Sans ce boundary, data-engineer-dev ne peut ni créer le rôle ni lui donner de politique.
+  permissions_boundary = local.iam_boundary_arn
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
