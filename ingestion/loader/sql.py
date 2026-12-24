@@ -163,6 +163,18 @@ def processed_manifests() -> str:
     return f"SELECT DISTINCT MANIFEST_FILE FROM {LOAD_LOG_TABLE} WHERE STATUS IN ({statuses})"
 
 
+def feed_history() -> str:
+    """Premier run qui a donné chaque statut à chaque flux d'une journée, toutes versions confondues.
+
+    FEED est vide quand le manifeste lui-même est en cause (illisible ou incohérent).
+    """
+    return (
+        f"SELECT TERMINAL, BUSINESS_DATE, FEED, STATUS, MIN(RUN_BUSINESS_DATE)\n"
+        f"FROM {LOAD_LOG_TABLE}\n"
+        f"GROUP BY TERMINAL, BUSINESS_DATE, FEED, STATUS"
+    )
+
+
 def manifest_history() -> str:
     """Statuts connus d'un manifeste, avec le premier et le dernier run qui les ont écrits."""
     return (

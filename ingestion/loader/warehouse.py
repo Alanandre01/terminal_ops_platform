@@ -67,6 +67,12 @@ def processed_manifests(conn) -> set[str]:
     return {row[0] for row in cur.fetchall()}
 
 
+def feed_history(conn) -> list[tuple[str, date, str | None, str, date]]:
+    cur = conn.cursor()
+    cur.execute(sql.feed_history())
+    return [tuple(row) for row in cur.fetchall()]
+
+
 def manifest_history(conn, manifest_path: str) -> list[tuple[str, date, date]]:
     cur = conn.cursor()
     cur.execute(sql.manifest_history(), (manifest_path,))
