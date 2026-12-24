@@ -10,7 +10,7 @@ from ingestion import load_raw
 from ingestion.loader import reload as reload_module
 from ingestion.loader import sql, warehouse
 from ingestion.loader.journal import FAILED, LOADED, REFUSED, RELOAD_FAILED, RELOADED, LoadMismatch
-from ingestion.loader.run import RunStopped
+from ingestion.loader.run import RunStopped, run_date
 from ingestion.verify_reload import falsify
 
 LOAD_ID = "8f14e45f-ceea-467f-a0f1-6c1b2f4b3a11"
@@ -23,7 +23,8 @@ REASON_POSITION = sql.LOAD_LOG_COLUMNS.index("REASON")
 class FakeConnection:
     """Enregistre les instructions dans l'ordre. Chaque fichier compte 2 lignes, comme les dépôts de test."""
 
-    def __init__(self, fail_on: str | None = None):
+    def __init__(self, fail_on: str | None = None, miscounted: str | None = None):
+        self.miscounted = miscounted
         self.statements, self.fail_on, self.rowcount, self.result = [], fail_on, None, []
 
     def cursor(self):
@@ -38,7 +39,7 @@ class FakeConnection:
         if text.startswith("SELECT REGEXP_SUBSTR"):
             table = re.search(r"FROM \S+\.(\w+)", text)[1].lower()
             self.result = ([("T1_manifest_20261005_v01.json", 1)] if table == "manifests"
-                           else [(f"T1_{table}_20261005_v01.csv", 2)])
+                           else [(f"T1_{table}_20261005_v01.csv", 1 if table == self.miscounted else 2)])
 
     def executemany(self, text, params):
         self.statements.append(("LOG", params))
@@ -90,6 +91,23 @@ def test_mismatch_rolls_back_then_logs_every_file_as_reload_failed(plan):
     # La trace vient après le ROLLBACK : écrite avant, elle disparaîtrait avec lui.
     assert conn.kinds()[-2:] == ["ROLLBACK", "LOG"] and "COMMIT" not in conn.kinds()
     assert [r[STATUS_POSITION] for r in conn.logged()] == [RELOAD_FAILED] * 5
+
+
+def test_one_miscounted_file_marks_the_whole_ordinary_deposit_as_failed():
+    """Un dépôt de cinq fichiers, un seul écart de comptage : cinq FAILED, aucun LOADED, donc retenté."""
+    store = {}
+    path = alpha_deposit("T1", "2026-10-05", 1, "2026-10-06T00:30:00Z", store)
+    conn = FakeConnection(miscounted="moves")
+    processed = set()
+    ordinary = load_raw.SnowflakeSink(conn, LOAD_ID, NOW, DAY)
+    with pytest.raises(RunStopped):
+        run_date(DAY, sorted(store), processed, store.get, ordinary)
+    assert conn.kinds()[-2:] == ["ROLLBACK", "LOG"] and "COMMIT" not in conn.kinds()
+    assert [r[STATUS_POSITION] for r in conn.logged()] == [FAILED] * 5
+    assert path not in processed
+    reasons = {r[sql.LOAD_LOG_COLUMNS.index("FEED")]: r[REASON_POSITION] for r in conn.logged()}
+    assert reasons["moves"] == "lignes chargées dans Snowflake différentes du manifeste"
+    assert reasons["equipment"] == "dépôt annulé à cause d'un autre fichier"
 
 
 @pytest.mark.parametrize("statement", ["DELETE", "COPY"])

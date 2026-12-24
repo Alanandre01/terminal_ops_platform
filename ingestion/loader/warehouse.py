@@ -170,10 +170,10 @@ def load_deposit(conn, deposit: Deposit, checks: list[FileCheck], load_id: str, 
             mismatch = True
             rows.append(LogRow(manifest_name, None, failed, "manifeste non chargé dans MANIFESTS", "1",
                                str(loaded.get(manifest_name, 0))))
-        if reloading:
-            rows = [_reload_row(row, reload_reason, cancelled=mismatch) for row in rows]
         if mismatch:
-            raise LoadMismatch(rows)
+            raise LoadMismatch([_cancelled_row(row, failed, reload_reason) for row in rows])
+        if reloading:
+            rows = [replace(row, reason=f"{reload_reason} ; lignes remplacées : {row.rows_deleted}") for row in rows]
         write_log(conn, load_id, run_date, deposit.ref, deposit.deposited_at_utc, rows)
         cur.execute("COMMIT")
         return rows
@@ -182,13 +182,13 @@ def load_deposit(conn, deposit: Deposit, checks: list[FileCheck], load_id: str, 
         raise
 
 
-def _reload_row(row: LogRow, reload_reason: str, cancelled: bool) -> LogRow:
-    """Ligne du journal d'un rechargement : le motif donné, puis ce qu'il est advenu des anciennes lignes.
+def _cancelled_row(row: LogRow, status: str, reload_reason: str | None) -> LogRow:
+    """Ligne du journal d'un dépôt annulé : tous ses fichiers portent l'échec, même ceux au comptage juste.
 
-    Un dépôt annulé l'est en entier : tous ses fichiers portent RELOAD_FAILED, même ceux dont le
-    comptage était juste, puisque le ROLLBACK a repris leurs lignes aussi.
+    Le ROLLBACK a repris leurs lignes aussi. Une seule ligne LOADED ferait passer le manifeste pour
+    traité : le dépôt ne serait jamais retenté, et la complétude verrait des flux qui n'existent pas.
     """
-    if not cancelled:
-        return replace(row, reason=f"{reload_reason} ; lignes remplacées : {row.rows_deleted}")
-    cause = row.reason or "dépôt annulé à cause d'un autre fichier"
-    return replace(row, status=RELOAD_FAILED, reason=f"{reload_reason} ; {cause} ; annulé, anciennes lignes rétablies")
+    reason = row.reason or "dépôt annulé à cause d'un autre fichier"
+    if reload_reason is not None:
+        reason = f"{reload_reason} ; {reason} ; annulé, anciennes lignes rétablies"
+    return replace(row, status=status, reason=reason)

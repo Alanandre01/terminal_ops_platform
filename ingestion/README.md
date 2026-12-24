@@ -81,7 +81,7 @@ Une ligne par fichier listé et par tentative.
 | `REFUSED` | Dépôt non conforme : le fichier en cause porte le motif, la valeur attendue et la valeur observée ; les autres renvoient à lui | Définitif : une nouvelle version doit être déposée |
 | `RELOADED` | Rechargement explicite réussi : les lignes du dépôt ont été remplacées. `REASON` porte le motif et le nombre de lignes remplacées | Définitif |
 | `RELOAD_FAILED` | Rechargement annulé, écrit après le `ROLLBACK` : l'état d'avant est intact | Aucune : ne dit rien de la présence des données |
-| `FAILED` | Échec de la plateforme (écart de comptage, erreur Snowflake), dépôt annulé | Retenté au run suivant. Le run s'arrête aussitôt, pour ne pas charger une version suivante avant la précédente |
+| `FAILED` | Échec de la plateforme (écart de comptage, erreur Snowflake), dépôt annulé : tous ses fichiers portent ce statut | Retenté au run suivant. Le run s'arrête aussitôt, pour ne pas charger une version suivante avant la précédente |
 
 `MANIFESTS` ne contient que les dépôts chargés.
 
