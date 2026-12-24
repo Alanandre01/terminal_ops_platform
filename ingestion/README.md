@@ -117,7 +117,7 @@ Si `LOAD_LOG` ne va pas jusqu'au run demandé, le contrôle sort en code 2 sans 
 
 Le contrôle alerte, il ne bloque rien. Ce que la plateforme publie quand un terminal manque appartient à l'ADR 009.
 
-## Comportements vérifiés sur Snowflake (J6, 21 décembre 2026)
+## Comportements vérifiés sur Snowflake (21 et 24 décembre 2026)
 
 | Point | Constat |
 |---|---|
@@ -129,4 +129,6 @@ Le contrôle alerte, il ne bloque rien. Ce que la plateforme publie quand un ter
 | `METADATA$FILE_ROW_NUMBER` | 1 pour la première ligne de données : l'en-tête n'est pas compté |
 | `COPY INTO` annulé par `ROLLBACK` | Ni lignes ni trace dans l'historique de chargement : le fichier se recharge sans `FORCE` |
 | `COPY INTO` d'un fichier déjà chargé | `LOAD_SKIPPED`, 0 ligne : le comptage par `LOAD_ID` le détecte |
+| `DELETE` puis `COPY INTO ... FORCE = TRUE`, échec du comptage, `ROLLBACK` | Anciennes lignes intactes, avec leurs `LOADED_AT` et `LOAD_ID` d'origine (`verify_reload`, dépôt T4 du 16 octobre) |
+| `DELETE` puis `COPY INTO ... FORCE = TRUE`, `COMMIT` | Mêmes compteurs et même contenu (`HASH_AGG`), aucun doublon |
 | Durée | Environ 15 s par dépôt sur `TOP_WH` (XS), soit environ 1 min par journée de 4 dépôts |
