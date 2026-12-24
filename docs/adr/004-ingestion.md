@@ -71,10 +71,15 @@ Chaque ligne brute porte le chemin complet du fichier (`METADATA$FILENAME`), son
 - Une colonne ajoutée en fin de ligne dans un CSV est ignorée par un `COPY INTO` qui sélectionne les colonnes par position. C'est le contrôle de l'en-tête, à l'étape 2, qui déclenche l'alerte.
 - Si le besoin passait à quelques minutes de délai, Snowpipe redeviendrait le bon choix. Le contrôle du manifeste se ferait alors après le chargement.
 
-## À vérifier au Sprint 1
+## Vérifié au Sprint 1
 
-- `DELETE` et `COPY INTO ... FORCE = TRUE` dans une même transaction : un échec du chargement doit rétablir les anciennes lignes.
-- Durée réelle d'un chargement quotidien sur un warehouse XS.
+Mesures et essais des 21 et 24 décembre 2026. Les estimations faites au moment de décider restent telles quelles plus haut.
+
+- `DELETE` et `COPY INTO ... FORCE = TRUE` dans une même transaction : après un échec du comptage et un `ROLLBACK`, les anciennes lignes sont intactes (24 décembre, `ingestion/verify_reload.py`).
+- Un `COPY INTO` annulé par `ROLLBACK` se recharge sans `FORCE` (21 décembre, `ingestion/verify_copy.py`).
+- Durée mesurée : environ 15 secondes par dépôt sur un warehouse XS, soit 1 minute par journée de quatre dépôts, et non 15 secondes par journée (21 décembre, écarts entre les `LOGGED_AT` de `LOAD_LOG`).
+- Coût de l'option A, estimé à partir de cette durée et du même prix du crédit : environ 1 crédit pour 61 journées, de l'ordre de 4 USD au lieu de 1. L'écart avec Snowpipe reste faible, la décision ne change pas.
+- `COPY INTO` saute un fichier au statut inconnu quand trois délais dépassent 64 jours : depuis le dépôt du fichier, depuis le premier chargement de la table et, s'il a déjà été chargé, depuis ce chargement (documentation Snowflake, non testé). Le rechargement explicite accepte donc aussi un dépôt jamais chargé, en échec technique.
 
 ## Sources
 

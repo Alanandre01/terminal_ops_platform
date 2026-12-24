@@ -1,12 +1,14 @@
 # Ingestion
 
-Dépôt des fichiers simulés dans S3, puis chargement dans `TOP_RAW` (story 7, ADR 004). Le profilage (`profiling/`) et les référentiels (`referentials/`) ont leur propre documentation dans `docs/`.
+Dépôt des fichiers simulés dans S3, puis chargement et rechargement dans `TOP_RAW` (stories 7 et 8, ADR 004). Le profilage (`profiling/`) et les référentiels (`referentials/`) ont leur propre documentation dans `docs/`.
 
 | Élément | Rôle |
 |---|---|
 | `upload_landing.py` | Joue l'équipe d'ingestion : dépose les fichiers du générateur dans `s3://ostrea-terminals-data/landing/`, sans jamais réécrire un fichier |
 | `load_raw.py` | Contrôle les dépôts et les charge dans `TOP_RAW`, un run simulé par journée |
 | `verify_copy.py` | Vérifie sur Snowflake le comportement de `COPY INTO` dont dépend le chargeur |
+| `verify_reload.py` | Provoque l'échec d'un rechargement sur un vrai dépôt et vérifie que les anciennes lignes sont toujours là |
+| `check_completeness.py` | Signale les flux manquants par terminal et par journée close, à l'état d'un run donné |
 | `loader/` | Contrat des fichiers, heure du run, manifestes, contrôles, requêtes, accès S3 et Snowflake |
 | `sql/` | Stage, file formats et tables, créés par le chargeur avec `TOP_LOADER` (`CREATE ... IF NOT EXISTS`) |
 
@@ -34,7 +36,28 @@ python -m ingestion.load_raw --run-date 2026-10-05
 python -m ingestion.verify_copy
 ```
 
+```powershell
+python -m ingestion.load_raw --reload tos=gamma/terminal=T4/date=2026-10-16/T4_manifest_20261016_v01.json --reason "motif" --dry-run
+```
+
+```powershell
+python -m ingestion.verify_reload
+```
+
+```powershell
+python -m ingestion.check_completeness --run-date 2026-10-14
+```
+
 `--run-date D` désigne la journée d'exploitation D. Son run simulé a lieu le lendemain à 4 h, heure de Paris (heure limite de l'accord d'interface) : il traite tous les manifestes déposés jusque-là et pas encore traités, y compris les dépôts tardifs et rectificatifs des journées précédentes. `run_day.py --date` aura le même sens.
+
+### Codes de sortie
+
+| Code | Sens |
+|---|---|
+| 0 | Terminé. Pour `check_completeness` : complet |
+| 1 | Échec : chargement ou rechargement annulé, vérification non tenue, erreur Snowflake |
+| 2 | Rien n'a été fait : arguments, configuration, rechargement refusé, ou run absent de `LOAD_LOG` |
+| 3 | `check_completeness` seulement : au moins une journée incomplète |
 
 ## Identité et variables
 
@@ -56,11 +79,45 @@ Une ligne par fichier listé et par tentative.
 |---|---|---|
 | `LOADED` | Fichier chargé, lignes égales au manifeste. `ALERT` signale une colonne ou une clé ajoutée sans préavis | Définitif |
 | `REFUSED` | Dépôt non conforme : le fichier en cause porte le motif, la valeur attendue et la valeur observée ; les autres renvoient à lui | Définitif : une nouvelle version doit être déposée |
-| `FAILED` | Échec de la plateforme (écart de comptage, erreur Snowflake), dépôt annulé | Retenté au run suivant. Le run s'arrête aussitôt, pour ne pas charger une version suivante avant la précédente |
+| `RELOADED` | Rechargement explicite réussi : les lignes du dépôt ont été remplacées. `REASON` porte le motif et le nombre de lignes remplacées | Définitif |
+| `RELOAD_FAILED` | Rechargement annulé, écrit après le `ROLLBACK` : l'état d'avant est intact | Aucune : ne dit rien de la présence des données |
+| `FAILED` | Échec de la plateforme (écart de comptage, erreur Snowflake), dépôt annulé : tous ses fichiers portent ce statut | Retenté au run suivant. Le run s'arrête aussitôt, pour ne pas charger une version suivante avant la précédente |
 
 `MANIFESTS` ne contient que les dépôts chargés.
 
-## Comportements vérifiés sur Snowflake (J6, 21 décembre 2026)
+Un dépôt est en place dès qu'il a une ligne `LOADED` ou `RELOADED`, quel que soit son statut le plus récent.
+
+## Rechargement explicite
+
+Un run ordinaire ne recharge jamais un dépôt déjà traité. `--reload` remplace un seul dépôt, désigné par son manifeste, avec un motif obligatoire (`--reason`). Il s'applique à un dépôt chargé ou en échec technique (`FAILED`) ; un dépôt refusé demande une nouvelle version.
+
+1. Relire le manifeste et recontrôler tous les fichiers dans S3. Au moindre écart, arrêt : rien n'est supprimé.
+2. Dans une seule transaction : un `DELETE` par fichier, sur son chemin exact, les `COPY INTO` avec `FORCE = TRUE`, le comptage, le journal, puis `COMMIT`.
+3. En cas d'échec : `ROLLBACK`, puis la trace `RELOAD_FAILED`, hors de la transaction annulée.
+4. Comparer l'état du dépôt avant et après : nombre de lignes et empreinte des données (`HASH_AGG`).
+
+`FORCE = TRUE` est toujours nécessaire : un `DELETE` n'efface pas l'historique de chargement, et `COPY INTO` sauterait sinon le fichier dont les lignes viennent d'être supprimées.
+
+`RUN_BUSINESS_DATE` reste celle du run d'origine : un rechargement ne se fait pas passer pour une livraison tardive.
+
+## Complétude
+
+`check_completeness --run-date D` lit `LOAD_LOG`, n'écrit rien, et donne l'état tel qu'il était après le run de la journée D.
+
+- **Attendu** : pour chaque terminal, les cinq flux de chaque journée close, et le stock initial le 1er octobre (`loader/contract.py`). Une journée est close quand son run a eu lieu, à J+1, 4 h, heure de Paris.
+- **Présent** : au moins un fichier du flux `LOADED` ou `RELOADED`, quelle que soit la version. `REFUSED` et `FAILED` ne comptent pas, `RELOAD_FAILED` ne retire rien.
+
+| Palier (accord, section 7) | Quand |
+|---|---|
+| `ALERTE` | La journée vient de se clore sans tous ses flux |
+| `ESCALADE` | Elle manque encore aux runs suivants |
+| `HORS DÉLAI` | J+7 est passé : accord des deux équipes et retraitement manuel |
+
+Si `LOAD_LOG` ne va pas jusqu'au run demandé, le contrôle sort en code 2 sans rien déclarer incomplet : le run n'a pas eu lieu, ou aucun terminal n'a rien déposé.
+
+Le contrôle alerte, il ne bloque rien. Ce que la plateforme publie quand un terminal manque appartient à l'ADR 009.
+
+## Comportements vérifiés sur Snowflake (21 et 24 décembre 2026)
 
 | Point | Constat |
 |---|---|
@@ -72,4 +129,6 @@ Une ligne par fichier listé et par tentative.
 | `METADATA$FILE_ROW_NUMBER` | 1 pour la première ligne de données : l'en-tête n'est pas compté |
 | `COPY INTO` annulé par `ROLLBACK` | Ni lignes ni trace dans l'historique de chargement : le fichier se recharge sans `FORCE` |
 | `COPY INTO` d'un fichier déjà chargé | `LOAD_SKIPPED`, 0 ligne : le comptage par `LOAD_ID` le détecte |
+| `DELETE` puis `COPY INTO ... FORCE = TRUE`, échec du comptage, `ROLLBACK` | Anciennes lignes intactes, avec leurs `LOADED_AT` et `LOAD_ID` d'origine (`verify_reload`, dépôt T4 du 16 octobre) |
+| `DELETE` puis `COPY INTO ... FORCE = TRUE`, `COMMIT` | Mêmes compteurs et même contenu (`HASH_AGG`), aucun doublon |
 | Durée | Environ 15 s par dépôt sur `TOP_WH` (XS), soit environ 1 min par journée de 4 dépôts |
