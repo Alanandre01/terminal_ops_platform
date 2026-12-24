@@ -7,6 +7,12 @@ from dataclasses import dataclass
 LOADED = "LOADED"
 REFUSED = "REFUSED"  # dépôt non conforme : définitif, une nouvelle version doit être déposée
 FAILED = "FAILED"  # échec de la plateforme : le dépôt sera retenté au run suivant
+RELOADED = "RELOADED"  # rechargement explicite réussi : les lignes du dépôt ont été remplacées
+RELOAD_FAILED = "RELOAD_FAILED"  # rechargement annulé : l'état d'avant est intact
+
+# Les données d'un dépôt sont dans TOP_RAW dès qu'un de ces statuts existe pour son manifeste, quel que
+# soit le statut le plus récent : un RELOAD_FAILED suit un ROLLBACK et ne retire rien.
+IN_PLACE = (LOADED, RELOADED)
 
 
 @dataclass(frozen=True)
@@ -20,6 +26,7 @@ class LogRow:
     rows_expected: int | None = None
     rows_loaded: int | None = None
     alert: str = ""
+    rows_deleted: int | None = None  # rechargement seulement ; pas une colonne de LOAD_LOG
 
 
 class LoadMismatch(RuntimeError):

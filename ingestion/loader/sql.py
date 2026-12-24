@@ -13,6 +13,8 @@ import uuid
 from datetime import date, datetime
 
 from . import contract
+from .journal import IN_PLACE, REFUSED
+from .settings import LANDING_PREFIX
 
 STAGE = "TOP_RAW.INGESTION.LANDING"
 FILE_FORMAT = {
@@ -43,7 +45,13 @@ def quote_timestamp(loaded_at: datetime) -> str:
     return f"'{loaded_at.isoformat(timespec='milliseconds')}'::TIMESTAMP_TZ"
 
 
-def copy_file(tos: str, feed: str, path: str, load_id: str, loaded_at: datetime) -> str:
+def _force(force: bool) -> str:
+    """`FORCE = TRUE` pour tout rechargement : un DELETE n'efface pas l'historique de chargement, donc
+    sans lui `COPY INTO` sauterait le fichier juste après la suppression de ses lignes."""
+    return "\nFORCE = TRUE" if force else ""
+
+
+def copy_file(tos: str, feed: str, path: str, load_id: str, loaded_at: datetime, force: bool = False) -> str:
     """Un `COPY INTO` pour un fichier listé, colonnes choisies par position (ADR 004).
 
     Pour Alpha et Gamma, `$n` lit la n-ième colonne du CSV ; une colonne connue ajoutée plus tard
@@ -65,11 +73,11 @@ def copy_file(tos: str, feed: str, path: str, load_id: str, loaded_at: datetime)
         f")\n"
         f"FILES = ({quote_path(path)})\n"
         f"FILE_FORMAT = (FORMAT_NAME = '{FILE_FORMAT[tos]}')\n"
-        f"ON_ERROR = ABORT_STATEMENT"
+        f"ON_ERROR = ABORT_STATEMENT{_force(force)}"
     )
 
 
-def copy_manifest(path: str, load_id: str, loaded_at: datetime) -> str:
+def copy_manifest(path: str, load_id: str, loaded_at: datetime, force: bool = False) -> str:
     values = ["$1", "METADATA$FILENAME", "METADATA$FILE_ROW_NUMBER", quote_timestamp(loaded_at), quote_load_id(load_id)]
     return (
         f"COPY INTO {MANIFESTS_TABLE} (RECORD, {', '.join(contract.METADATA_COLUMNS)})\n"
@@ -79,7 +87,33 @@ def copy_manifest(path: str, load_id: str, loaded_at: datetime) -> str:
         f")\n"
         f"FILES = ({quote_path(path)})\n"
         f"FILE_FORMAT = (FORMAT_NAME = '{MANIFEST_FORMAT}')\n"
-        f"ON_ERROR = ABORT_STATEMENT"
+        f"ON_ERROR = ABORT_STATEMENT{_force(force)}"
+    )
+
+
+def quote_source_file(path: str) -> str:
+    """Valeur de SOURCE_FILE pour un chemin relatif à `landing/` : METADATA$FILENAME part de la racine du bucket."""
+    quote_path(path)
+    return f"'{LANDING_PREFIX}{path}'"
+
+
+def delete_file(table: str, path: str) -> str:
+    """Retire les lignes d'un seul fichier, par son chemin complet et exact : jamais un motif, jamais une journée."""
+    return f"DELETE FROM {table} WHERE SOURCE_FILE = {quote_source_file(path)}"
+
+
+def file_state(table: str, columns: tuple[str, ...], path: str) -> str:
+    """Nombre de lignes d'un fichier dans sa table, et deux empreintes indépendantes de l'ordre des lignes.
+
+    DATA_HASH porte sur les données et leur numéro de ligne : un rechargement réussi ne la change pas.
+    FULL_HASH porte en plus sur LOADED_AT et LOAD_ID : seul un ROLLBACK la laisse identique.
+    """
+    data = ", ".join(columns + ("SOURCE_FILE", "SOURCE_ROW_NUMBER"))
+    return (
+        f"SELECT COUNT(*) AS ROW_COUNT, HASH_AGG({data}) AS DATA_HASH, "
+        f"HASH_AGG({data}, LOADED_AT, LOAD_ID) AS FULL_HASH\n"
+        f"FROM {table}\n"
+        f"WHERE SOURCE_FILE = {quote_source_file(path)}"
     )
 
 
@@ -99,11 +133,11 @@ def count_loaded(table: str, load_id: str) -> str:
     )
 
 
-def query_tag(run_business_date: date, load_id: str) -> str:
+def query_tag(run_business_date: date, load_id: str, step: str = "load_raw") -> str:
     """Étiquette des requêtes du run : identifiants techniques seulement, jamais de chemin ni de variable d'environnement."""
     tag = {
         "app": "terminal_ops_platform",
-        "step": "load_raw",
+        "step": step,
         "run_date": run_business_date.isoformat(),
         "load_id": str(uuid.UUID(load_id)),
     }
@@ -123,5 +157,17 @@ def insert_load_log() -> str:
 
 
 def processed_manifests() -> str:
-    """Manifestes déjà traités pour de bon : chargés ou refusés. Un échec technique (FAILED) se rejoue."""
-    return f"SELECT DISTINCT MANIFEST_FILE FROM {LOAD_LOG_TABLE} WHERE STATUS IN ('LOADED', 'REFUSED')"
+    """Manifestes déjà traités pour de bon : chargés, rechargés ou refusés. Un échec technique (FAILED) se
+    rejoue ; un RELOAD_FAILED ne dit rien des données et n'est pas regardé ici."""
+    statuses = ", ".join(f"'{s}'" for s in IN_PLACE + (REFUSED,))
+    return f"SELECT DISTINCT MANIFEST_FILE FROM {LOAD_LOG_TABLE} WHERE STATUS IN ({statuses})"
+
+
+def manifest_history() -> str:
+    """Statuts connus d'un manifeste, avec le premier et le dernier run qui les ont écrits."""
+    return (
+        f"SELECT STATUS, MIN(RUN_BUSINESS_DATE), MAX(RUN_BUSINESS_DATE)\n"
+        f"FROM {LOAD_LOG_TABLE}\n"
+        f"WHERE MANIFEST_FILE = %s\n"
+        f"GROUP BY STATUS"
+    )
