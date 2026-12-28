@@ -23,7 +23,7 @@ def test_alpha_moves_copy_reads_fourteen_positions_and_metadata():
     assert "$15" not in text
     assert "FILES = ('tos=alpha/terminal=T1/date=2026-10-05/T1_moves_20261005_v01.csv')" in text
     assert "FORMAT_NAME = 'TOP_RAW.INGESTION.ALPHA_CSV'" in text
-    assert text.endswith("ON_ERROR = ABORT_STATEMENT")
+    assert text.endswith("ON_ERROR = ABORT_STATEMENT\nLOAD_UNCERTAIN_FILES = TRUE")
 
 
 def test_gamma_and_beta_copies():

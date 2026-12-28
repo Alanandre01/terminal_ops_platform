@@ -71,6 +71,8 @@ Le chargeur se connecte avec l'utilisateur de service `TOP_SERVICE`, le rôle `T
 4. Contrôler chaque fichier listé, lu dans S3 : taille, SHA-256 du contenu, BOM, fins de ligne, encodage, en-tête ou clés JSON, nombre de champs de chaque ligne, nombre de lignes. Un seul refus fait refuser tout le dépôt.
 5. Charger le dépôt dans une transaction : un `COPY INTO` par fichier (colonnes par position, `FILES`, `ON_ERROR = ABORT_STATEMENT`), le manifeste dans `MANIFESTS`, le comptage des lignes de l'exécution (`LOAD_ID`) contre `row_count`, le journal, puis `COMMIT`. Au moindre écart, `ROLLBACK`.
 
+Chaque `COPY INTO` ordinaire porte `LOAD_UNCERTAIN_FILES = TRUE` : passé 64 jours, Snowflake ne connaît plus le statut d'un fichier et le sauterait, même s'il n'a jamais été chargé (les journées de novembre, chargées au shadow run). Un fichier connu comme chargé reste sauté, et un manifeste déjà traité n'est pas repris (`LOAD_LOG`). Le cas au-delà de 64 jours n'a pas pu être essayé sur Snowflake.
+
 ## `TOP_RAW.INGESTION.LOAD_LOG`
 
 Une ligne par fichier listé et par tentative.

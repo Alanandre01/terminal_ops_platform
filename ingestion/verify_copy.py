@@ -6,7 +6,8 @@
    que l'en-tête (la position absente doit donner NULL).
 2. Historique de chargement et transaction : `BEGIN`, `COPY`, `ROLLBACK` ; puis le même `COPY`
    sans `FORCE` dans une transaction validée ; puis le même `COPY` une troisième fois, qui doit
-   charger 0 ligne (le comptage par LOAD_ID du chargeur repose sur ce saut).
+   charger 0 ligne (le comptage par LOAD_ID du chargeur repose sur ce saut). Le `COPY` porte
+   `LOAD_UNCERTAIN_FILES = TRUE`, comme le chargement ordinaire.
 
 Ne touche ni `landing/` ni les tables de `TOP_RAW` : les 3 fichiers de test vont dans le stage
 personnel `@~` de `TOP_SERVICE`, sous un dossier propre à l'exécution, et les tables sont
@@ -119,7 +120,8 @@ def main() -> int:
         print()
         cur.execute(f"CREATE TEMPORARY TABLE {ROLLBACK_TABLE} (A VARCHAR, B VARCHAR)")
         copy = (f"COPY INTO {ROLLBACK_TABLE} (A, B) FROM (SELECT $1, $2 FROM {folder}/) FILES = ('{ROLLBACK_FILE}') "
-                f"FILE_FORMAT = (FORMAT_NAME = 'TOP_RAW.INGESTION.ALPHA_CSV') ON_ERROR = ABORT_STATEMENT")
+                f"FILE_FORMAT = (FORMAT_NAME = 'TOP_RAW.INGESTION.ALPHA_CSV') ON_ERROR = ABORT_STATEMENT "
+                f"LOAD_UNCERTAIN_FILES = TRUE")
         cur.execute("BEGIN")
         cur.execute(copy)
         status = copy_status(cur)

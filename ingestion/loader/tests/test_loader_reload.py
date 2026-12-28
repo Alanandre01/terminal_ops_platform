@@ -72,6 +72,7 @@ def test_reload_deletes_then_copies_with_force_in_one_transaction(plan):
     assert conn.kinds() == ["BEGIN"] + ["DELETE"] * 6 + ["COPY"] * 6 + ["SELECT"] * 6 + ["LOG", "COMMIT"]
     copies = [s for s in conn.statements if isinstance(s, str) and s.startswith("COPY")]
     assert all(c.endswith("FORCE = TRUE") for c in copies)
+    assert not any("LOAD_UNCERTAIN_FILES" in c for c in copies)
     assert outcome.status == RELOADED and {r[STATUS_POSITION] for r in conn.logged()} == {RELOADED}
     assert conn.logged()[0][REASON_POSITION] == "motif ; lignes remplacées : 2"
 
@@ -80,6 +81,8 @@ def test_ordinary_load_never_deletes_nor_forces(plan):
     conn = FakeConnection()
     rows = warehouse.load_deposit(conn, plan.deposit, plan.checks, LOAD_ID, NOW, DAY)
     assert "DELETE" not in conn.kinds() and not any("FORCE" in s for s in conn.statements if isinstance(s, str))
+    copies = [s for s in conn.statements if isinstance(s, str) and s.startswith("COPY")]
+    assert len(copies) == 6 and all(c.endswith("LOAD_UNCERTAIN_FILES = TRUE") for c in copies)
     assert {r.status for r in rows} == {LOADED}
 
 
