@@ -20,6 +20,19 @@ Une valeur absente vaut `NULL`. Le tableau de chaque entité dit si la colonne p
 - Aucune valeur sentinelle, comme `UNKNOWN` ou `1900-01-01` : elle fausserait les durées et les comptages dès qu'un filtre manque.
 - Aucune colonne de motif : la raison du vide se lit dans le dictionnaire, souvent à partir d'une autre colonne de la même ligne.
 
+### Traçabilité
+
+Vessel Call, Move et Container portent ces six colonnes, jamais vides. Terminal vient de la configuration et n'en a pas.
+
+| Colonne | Type | Définition |
+|---------|------|------------|
+| `source_system` | `VARCHAR` | TOS d'origine : `TOS_ALPHA`, `TOS_BETA` ou `TOS_GAMMA` |
+| `terminal_id` | `VARCHAR` | Terminal, lu dans le chemin du fichier |
+| `source_record_id` | `VARCHAR` | Identifiant de l'enregistrement dans le TOS, tel que reçu, en texte |
+| `source_file` | `VARCHAR` | Chemin du fichier chargé |
+| `loaded_at` | `TIMESTAMP_NTZ` | Heure de chargement dans Snowflake, en UTC. Seul horodatage sans le suffixe `_utc` |
+| `mapping_version` | `VARCHAR` | Version des tables de correspondance utilisées |
+
 ## 2. Terminal
 
 Installation d'Ostrea Terminals où des conteneurs sont reçus, stockés temporairement et transférés entre le navire et la route.
@@ -71,7 +84,7 @@ Passage d'un navire à un terminal, de son annonce par le TOS à son départ du 
 | `business_date` | `DATE` | Jour du départ réel, à l'heure de Paris (ADR 002) | Date | Navire pas encore parti |
 | `has_ambiguous_time` | `BOOLEAN` | Vrai si une heure de la ligne, reçue en heure locale, tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002). Toujours faux pour Beta et Gamma, qui n'envoient pas d'heure locale | Vrai ou faux | Jamais |
 
-S'y ajoutent les colonnes de traçabilité : `source_system`, `terminal_id`, `source_record_id`, `source_file`, `loaded_at`, `mapping_version`. `source_record_id` contient le numéro d'escale tel que reçu.
+S'y ajoutent les colonnes de traçabilité. `source_record_id` contient le numéro d'escale tel que reçu.
 
 - **Arrivée au port et accostage sont deux moments différents.** Un navire peut attendre plusieurs heures avant d'avoir un quai. Le nom des colonnes porte donc le lieu, car "ATA" désigne l'arrivée à quai dans d'autres référentiels.
 - **Durée à quai** : `departed_at_utc` moins `berthed_at_utc`. Elle va de la première amarre fixée à la dernière larguée, attentes comprises.
@@ -105,7 +118,7 @@ Déplacement d'un conteneur d'un lieu à un autre par un engin, suivi depuis sa 
 | `corrects_source_record_id` | `VARCHAR` | Identifiant source de la ligne que celle-ci remplace (Alpha) | Tel que reçu | La ligne n'en remplace aucune autre. Toujours vide pour Beta et Gamma |
 | `has_ambiguous_time` | `BOOLEAN` | Même définition que pour Vessel Call | Vrai ou faux | Jamais |
 
-S'y ajoutent les colonnes de traçabilité, comme pour Vessel Call. `source_record_id` contient l'identifiant du mouvement tel que reçu.
+S'y ajoutent les colonnes de traçabilité. `source_record_id` contient l'identifiant du mouvement tel que reçu.
 
 ### Catégories
 
@@ -131,3 +144,44 @@ S'y ajoutent les colonnes de traçabilité, comme pour Vessel Call. `source_reco
 | `CANCELLED` | Annulé, ou remplacé par une autre ligne (Alpha) | Selon l'avancement | Vide |
 
 **Une annulation d'Alpha peut être une correction.** Alpha corrige un mouvement en annulant sa ligne et en créant une autre avec un nouvel identifiant. La nouvelle ligne porte alors `corrects_source_record_id`. Pour compter les vraies annulations, il faut écarter les lignes `CANCELLED` dont le `source_record_id` figure dans `corrects_source_record_id` d'une autre ligne du même terminal. Sur T1 et T2, 53 % des annulations simulées sont des corrections.
+
+## 5. Container
+
+Conteneur présent dans le stock initial d'un TOS, ou cité par au moins un mouvement non annulé.
+
+| | |
+|---|---|
+| Grain | Une ligne par conteneur, tous terminaux confondus |
+| Clé | `container_number`, clé naturelle : numéro ISO 6346 normalisé (ADR 003) |
+| Origine | Flux `initial_stock` et `moves` des TOS, sans les mouvements annulés |
+
+| Colonne | Type | Définition | Unité ou valeurs | Vide |
+|---------|------|------------|------------------|------|
+| `container_number` | `VARCHAR(11)` | Numéro normalisé : majuscules, sans espace ni tiret | `OSTU1234563` | Jamais |
+| `iso_type_code` | `VARCHAR(4)` | Code taille-type ISO 6346 | Codes de `ref_iso_size_type` | Jamais |
+| `length_ft` | `NUMBER(2,0)` | Longueur, lue dans `ref_iso_size_type` | 20, 40 ou 45 pieds | Code absent de `ref_iso_size_type`. Un test échoue alors |
+| `teu` | `NUMBER(3,2)` | Équivalent vingt pieds, lu dans `ref_iso_size_type` | 1, 2 ou 2,25 TEU | Comme `length_ft` |
+| `owner_prefix` | `VARCHAR(4)` | Quatre premiers caractères du numéro : code du propriétaire et catégorie d'équipement | `OSTU` | Jamais |
+| `is_check_digit_valid` | `BOOLEAN` | Vrai si le onzième caractère est bien le chiffre de contrôle calculé sur les dix premiers (ISO 6346) | Vrai ou faux | Jamais |
+
+S'y ajoutent les colonnes de traçabilité. Elles décrivent la ligne source la plus récente du conteneur, au sens de l'[accord d'interface](interface_agreement.md), section 6. `terminal_id` est donc le dernier terminal qui a cité le conteneur, pas sa position. `source_record_id` est l'identifiant de ce mouvement ou, pour une ligne de stock initial, le numéro de conteneur tel que reçu.
+
+- **Les mouvements annulés sont écartés.** Une ligne corrigée porte parfois, par erreur, le numéro d'un autre conteneur. Sur les données simulées, 58 conteneurs auraient sinon deux codes taille-type, contre aucun avec cette règle. Un mouvement `CANCELLED` peut donc citer un conteneur absent de cette table : le test de relation doit l'ignorer.
+- **Un numéro au chiffre de contrôle faux est gardé et signalé, jamais corrigé.** L'erreur peut porter sur n'importe quel caractère : recalculer le chiffre serait une supposition. Un même conteneur peut donc apparaître sous deux numéros. Le passage de ces lignes en quarantaine sera décidé avec les tests de qualité.
+- **Le poids est sur Move**, car il change d'un voyage à l'autre.
+
+## 6. Shift
+
+Seul le jour du shift est fixé ici. Les autres champs de Shift, et l'entité CHE, seront définis avec les KPI (Sprint 4).
+
+`shift_date` est le jour où le shift commence, à l'heure de Paris. Un shift de nuit appartient donc entier au jour de son début, comme `shift_id`, construit sur l'heure de début (ADR 003).
+
+| Terminal | Shift de nuit | `shift_date` du shift commencé le soir du 5 octobre |
+|----------|---------------|------------------------------------------------------|
+| T1, T2 | 22 h à 6 h | 5 octobre |
+| T3 | 19 h à 7 h | 5 octobre |
+| T4 | 21 h à 5 h | 5 octobre |
+
+Un mouvement est rattaché au shift dans lequel il se termine, comme pour `business_date`.
+
+**`shift_date` et `business_date` peuvent différer.** Un mouvement terminé le 6 octobre à 3 h a `business_date` = 6 octobre et appartient au shift du 5. La somme des shifts d'un jour n'est donc pas égale au total de ce jour.

@@ -109,3 +109,24 @@ Les pages consultées décrivent des états et des événements, pas une liste f
 | `IN_PROGRESS` | `inprogress` | Aligné |
 | `COMPLETED` | `end` | Aligné |
 | `CANCELLED` | `cancel` | Écart voulu : contient aussi les lignes remplacées par une correction d'Alpha |
+
+## 5. Container
+
+Source : [Cargo](https://tic40.atlassian.net/wiki/spaces/TIC40Definitions/pages/1092321281/Cargo+2023.009), titre 2023.009, version affichée 2021.003 du 15 janvier 2022, consultée le 28 décembre 2026.
+
+Pour TIC 4.0, `cargo` désigne les marchandises transportées et manutentionnées par les terminaux. Un conteneur, vide ou plein, est un `cargo` non divisible. La page renvoie à ISO 6346 pour son identifiant.
+
+| Dictionnaire | TIC 4.0 | Statut | Explication |
+|--------------|---------|--------|-------------|
+| Container | `cargo` | Écart voulu | Limité aux conteneurs. TIC 4.0 couvre aussi le vrac et les colis |
+| `container_number` | `cargo.id` | Aligné | Numéro ISO 6346 |
+| `iso_type_code` | `cargo.isotypecode` | Aligné | |
+| `length_ft` | `cargo.size.lenght` (sic) | Aligné | En pieds dans les deux cas |
+| `teu` | `cargo.size.teu` | Aligné | La valeur 2,25 pour un 45 pieds est une règle du projet. La page consultée ne donne qu'un exemple, 2 TEU pour un 40 pieds |
+| `owner_prefix`, `is_check_digit_valid` | - | Hors TIC 4.0 | Tirés d'ISO 6346 |
+| Absent | `cargovisit` | Hors périmètre | Le séjour d'un conteneur dans un terminal n'est pas modélisé |
+| Absent | `cargo.typereefer` | Hors périmètre | Se déduit du code taille-type, aucun KPI ne l'utilise |
+
+## 6. Shift
+
+Les pages consultées se servent du shift pour découper un indicateur, sans dire à quel jour appartient un shift de nuit. Aucune définition de "shift" n'a été trouvée : la règle de `shift_date` est propre au projet.
