@@ -81,6 +81,18 @@ Mesures et essais des 21 et 24 décembre 2026. Les estimations faites au moment 
 - Coût de l'option A, estimé à partir de cette durée et du même prix du crédit : environ 1 crédit pour 61 journées, de l'ordre de 4 USD au lieu de 1. L'écart avec Snowpipe reste faible, la décision ne change pas.
 - `COPY INTO` saute un fichier au statut inconnu quand trois délais dépassent 64 jours : depuis le dépôt du fichier, depuis le premier chargement de la table et, s'il a déjà été chargé, depuis ce chargement (documentation Snowflake, non testé). Le rechargement explicite accepte donc aussi un dépôt jamais chargé, en échec technique.
 
+## Complément du 28 décembre 2026 : fichiers au statut inconnu
+
+Les journées du 31 octobre au 30 novembre restent dans `landing/` jusqu'au shadow run, qui les charge une par une. Déposées le 21 décembre 2026, elles auront alors pu dépasser 64 jours (à partir du 23 février 2027) : `COPY INTO` les sauterait, et chaque dépôt demanderait un rechargement explicite.
+
+| Option | Pour | Contre |
+|--------|------|--------|
+| A. Les charger tout de suite | Aucun changement de code | Le shadow run n'a plus rien à charger, et la couche brute contient des rectificatifs postérieurs à la journée rejouée |
+| B. `LOAD_UNCERTAIN_FILES = TRUE` sur le chargement ordinaire | Supprime l'échéance, garde le chargement jour par jour | Non testable avant 64 jours |
+| C. Ne rien changer | Aucun travail | Au-delà de l'échéance, un `--reload` par dépôt |
+
+**Décision : B.** Un fichier connu comme chargé reste sauté. Au-delà de 64 jours, c'est `LOAD_LOG` qui empêche de reprendre un dépôt traité : un manifeste chargé ou refusé n'est plus candidat, et les noms de fichiers portent la version de leur manifeste, donc un autre manifeste ne peut pas les lister. Le rechargement explicite garde `FORCE = TRUE`, sans changement.
+
 ## Sources
 
 - [COPY INTO table](https://docs.snowflake.com/en/sql-reference/sql/copy-into-table)
