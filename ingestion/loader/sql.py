@@ -45,10 +45,16 @@ def quote_timestamp(loaded_at: datetime) -> str:
     return f"'{loaded_at.isoformat(timespec='milliseconds')}'::TIMESTAMP_TZ"
 
 
-def _force(force: bool) -> str:
-    """`FORCE = TRUE` pour tout rechargement : un DELETE n'efface pas l'historique de chargement, donc
-    sans lui `COPY INTO` sauterait le fichier juste après la suppression de ses lignes."""
-    return "\nFORCE = TRUE" if force else ""
+def _history(force: bool) -> str:
+    """Conduite face à l'historique de chargement, que Snowflake garde 64 jours.
+
+    Rechargement : `FORCE = TRUE`, car un DELETE n'efface pas l'historique et `COPY INTO` sauterait
+    le fichier juste après la suppression de ses lignes.
+    Chargement ordinaire : `LOAD_UNCERTAIN_FILES = TRUE`, pour charger un fichier dont le statut n'est
+    plus connu (déposé depuis plus de 64 jours et jamais chargé). Un fichier connu comme chargé reste
+    sauté ; au-delà de 64 jours, c'est LOAD_LOG qui empêche de le reprendre (`processed_manifests`).
+    """
+    return "\nFORCE = TRUE" if force else "\nLOAD_UNCERTAIN_FILES = TRUE"
 
 
 def copy_file(tos: str, feed: str, path: str, load_id: str, loaded_at: datetime, force: bool = False) -> str:
@@ -73,7 +79,7 @@ def copy_file(tos: str, feed: str, path: str, load_id: str, loaded_at: datetime,
         f")\n"
         f"FILES = ({quote_path(path)})\n"
         f"FILE_FORMAT = (FORMAT_NAME = '{FILE_FORMAT[tos]}')\n"
-        f"ON_ERROR = ABORT_STATEMENT{_force(force)}"
+        f"ON_ERROR = ABORT_STATEMENT{_history(force)}"
     )
 
 
@@ -87,7 +93,7 @@ def copy_manifest(path: str, load_id: str, loaded_at: datetime, force: bool = Fa
         f")\n"
         f"FILES = ({quote_path(path)})\n"
         f"FILE_FORMAT = (FORMAT_NAME = '{MANIFEST_FORMAT}')\n"
-        f"ON_ERROR = ABORT_STATEMENT{_force(force)}"
+        f"ON_ERROR = ABORT_STATEMENT{_history(force)}"
     )
 
 
