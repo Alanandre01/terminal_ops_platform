@@ -16,7 +16,7 @@ Sauf mention contraire, "les 3 TOS" veut dire que chaque TOS fournit le champ da
 
 ## 1. Mouvements par jour
 
-Nombre de mouvements terminés, pour chacune des six catégories : `LOAD`, `DISCHARGE`, `RESTOW`, `YARD_SHIFT`, `GATE_IN`, `GATE_OUT`. Un total quai additionne `LOAD`, `DISCHARGE` et `RESTOW`.
+Nombre de mouvements terminés, pour chacune des six catégories : `LOAD`, `DISCHARGE`, `RESTOW`, `YARD_MOVE`, `RECEIVAL`, `DELIVERY`. Un total quai additionne `LOAD`, `DISCHARGE` et `RESTOW`.
 
 | Entité | Champ | Unité ou valeurs | Fourni par |
 |--------|-------|------------------|------------|

@@ -212,6 +212,8 @@ Les modèles sont des codes fictifs (`QCX-65` pour un portique, `SCR-4` pour un 
 | `GATE_IN` | `RECV` | `GI` | `40` |
 | `GATE_OUT` | `DLVR` | `GO` | `50` |
 
+Ces catégories sont les noms internes du générateur. Dans la Silver, `YARD_SHIFT` devient `YARD_MOVE`, `GATE_IN` devient `RECEIVAL` et `GATE_OUT` devient `DELIVERY` (`docs/semantic_dictionary.md`).
+
 ### Statuts des mouvements
 
 | Statut | Alpha | Beta | Gamma |
