@@ -1,0 +1,93 @@
+source_system,source_feed,source_field,status,entity,canonical_field,rule,unit,source_example,canonical_example
+TOS_ALPHA,moves,move_id,mapped,Move,move_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003)",,1018422,fd47120a9f41a23216b03504b4cbc06d
+TOS_ALPHA,moves,move_id,mapped,Move,source_record_id,"Tel que reçu, en texte",,1018422,1018422
+TOS_ALPHA,moves,move_id,mapped,Container,source_record_id,"Tel que reçu, en texte, si la ligne la plus récente du conteneur est un mouvement",,1018422,1018422
+TOS_ALPHA,moves,move_code,mapped,Move,move_category,"Seed mapping_move_categories, restow_flag vide, comparaison exacte",,LOAD,LOAD
+TOS_ALPHA,moves,move_status,mapped,Move,move_status,"Seed mapping_move_statuses, comparaison exacte",,DONE,COMPLETED
+TOS_ALPHA,moves,container_no,mapped,Move,container_number,"Majuscules, sans espace ni tiret. Chiffre de contrôle jamais corrigé",,ZPHU0068595,ZPHU0068595
+TOS_ALPHA,moves,container_no,mapped,Container,container_number,"Majuscules, sans espace ni tiret. Chiffre de contrôle jamais corrigé. Lignes CANCELLED écartées, puis ligne la plus récente du conteneur",,ZPHU0068595,ZPHU0068595
+TOS_ALPHA,moves,container_no,mapped,Container,owner_prefix,Quatre premiers caractères du numéro normalisé,,ZPHU0068595,ZPHU
+TOS_ALPHA,moves,container_no,mapped,Container,is_check_digit_valid,Vrai si le onzième caractère est le chiffre calculé sur les dix premiers (ISO 6346),,ZPHU0068595,true
+TOS_ALPHA,moves,iso_type,mapped,Container,iso_type_code,Tel que reçu,,45R1,45R1
+TOS_ALPHA,moves,iso_type,mapped,Container,length_ft,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,ft,45R1,40
+TOS_ALPHA,moves,iso_type,mapped,Container,teu,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,TEU,45R1,2
+TOS_ALPHA,moves,weight_kg,mapped,Move,gross_weight_kg,Tel que reçu,kg,29859,29859.00
+TOS_ALPHA,moves,from_loc,mapped,Move,from_location,"Seed mapping_locations, comparaison exacte",,YARD,YARD
+TOS_ALPHA,moves,to_loc,mapped,Move,to_location,"Seed mapping_locations, comparaison exacte",,VESSEL,VESSEL
+TOS_ALPHA,moves,che_code,mapped,Move,che_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003). Vide : aucun engin affecté",,QC01,12c19ab8ae03e30f0022055a7a27a278
+TOS_ALPHA,moves,call_no,mapped,Move,vessel_call_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003). Vide : mouvement de parc ou de porte, jamais le hash d'une valeur vide",,C2600662,66c15d052e7b6b4a122168621d10e8da
+TOS_ALPHA,moves,start_time,mapped,Move,started_at_utc,Heure de Paris convertie en UTC (ADR 002). Vide : mouvement jamais commencé,UTC,2026-10-04 02:33:27,2026-10-04 00:33:27
+TOS_ALPHA,moves,start_time,mapped,Move,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 02:33:27,false
+TOS_ALPHA,moves,end_time,mapped,Move,ended_at_utc,Heure de Paris convertie en UTC (ADR 002). Lue en heure d'hiver si elle tombe avant le début pendant l'heure ambiguë. Vide : mouvement non terminé ou annulé,UTC,2026-10-04 02:34:53,2026-10-04 00:34:53
+TOS_ALPHA,moves,end_time,mapped,Move,business_date,Date de ended_at_utc à l'heure de Paris (ADR 002). Vide comme ended_at_utc,date,2026-10-04 02:34:53,2026-10-04
+TOS_ALPHA,moves,end_time,mapped,Move,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 02:34:53,false
+TOS_ALPHA,moves,corrected_from_id,mapped,Move,corrects_source_record_id,"Tel que reçu, en texte. Vide : la ligne n'en remplace aucune autre",,1011664,1011664
+TOS_ALPHA,moves,seal_number,discarded,,,"Aucun KPI ne l'utilise et le dictionnaire ne le définit pas. Colonne ajoutée sans préavis : 27 octobre (T2), 16 novembre (T1)",,,
+TOS_ALPHA,vessel_calls,call_no,mapped,Vessel Call,vessel_call_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003)",,C2600665,d28f595951d5bb5c2b6a7307958e3472
+TOS_ALPHA,vessel_calls,call_no,mapped,Vessel Call,source_record_id,"Tel que reçu, en texte",,C2600665,C2600665
+TOS_ALPHA,vessel_calls,vessel_imo,mapped,Vessel Call,imo_number,"Tel que reçu, en texte, 7 chiffres sans préfixe IMO",,1240932,1240932
+TOS_ALPHA,vessel_calls,vessel_name,mapped,Vessel Call,vessel_name,Tel que reçu,,WESTERN PIONEER,WESTERN PIONEER
+TOS_ALPHA,vessel_calls,voyage,mapped,Vessel Call,voyage_number,"Tel que reçu, en texte",,846E,846E
+TOS_ALPHA,vessel_calls,eta,mapped,Vessel Call,eta_port_utc,Heure de Paris convertie en UTC (ADR 002),UTC,2026-10-04 08:00:00,2026-10-04 06:00:00
+TOS_ALPHA,vessel_calls,eta,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 08:00:00,false
+TOS_ALPHA,vessel_calls,ata,mapped,Vessel Call,ata_port_utc,Heure de Paris convertie en UTC (ADR 002). Vide : navire pas encore arrivé au port,UTC,2026-10-04 07:34:00,2026-10-04 05:34:00
+TOS_ALPHA,vessel_calls,ata,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 07:34:00,false
+TOS_ALPHA,vessel_calls,berthed_at,mapped,Vessel Call,berthed_at_utc,Heure de Paris convertie en UTC (ADR 002). Vide : navire pas encore à quai,UTC,2026-10-04 08:31:00,2026-10-04 06:31:00
+TOS_ALPHA,vessel_calls,berthed_at,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 08:31:00,false
+TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,departed_at_utc,Heure de Paris convertie en UTC (ADR 002). Vide : navire pas encore parti,UTC,2026-10-05 05:26:00,2026-10-05 03:26:00
+TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,business_date,Date de departed_at_utc à l'heure de Paris (ADR 002). Vide comme departed_at_utc,date,2026-10-05 05:26:00,2026-10-05
+TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-05 05:26:00,false
+TOS_ALPHA,initial_stock,container_no,mapped,Container,source_record_id,"Numéro tel que reçu, si la ligne la plus récente du conteneur est celle du stock initial",,ZPHU1183757,ZPHU1183757
+TOS_ALPHA,initial_stock,container_no,mapped,Container,container_number,"Majuscules, sans espace ni tiret. Chiffre de contrôle jamais corrigé. Une ligne de mouvement plus récente l'emporte",,ZPHU1183757,ZPHU1183757
+TOS_ALPHA,initial_stock,container_no,mapped,Container,owner_prefix,Quatre premiers caractères du numéro normalisé,,ZPHU1183757,ZPHU
+TOS_ALPHA,initial_stock,container_no,mapped,Container,is_check_digit_valid,Vrai si le onzième caractère est le chiffre calculé sur les dix premiers (ISO 6346),,ZPHU1183757,true
+TOS_ALPHA,initial_stock,iso_type,mapped,Container,iso_type_code,Tel que reçu,,22G1,22G1
+TOS_ALPHA,initial_stock,iso_type,mapped,Container,length_ft,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,ft,22G1,20
+TOS_ALPHA,initial_stock,iso_type,mapped,Container,teu,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,TEU,22G1,1
+TOS_ALPHA,initial_stock,weight_kg,discarded,,,Le poids est porté par Move et une ligne de stock n'est pas un mouvement,kg,11702,
+TOS_ALPHA,initial_stock,in_yard_since,discarded,,,Aucun KPI ne l'utilise et le séjour en parc est hors périmètre (docs/tic40_alignment.md),,2026-08-28 00:11:38,
+TOS_BETA,moves,event_id,mapped,Move,move_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003)",,000107490,2e71456eb35f27ac0404cb4b40501a41
+TOS_BETA,moves,event_id,mapped,Move,source_record_id,"Tel que reçu, en texte",,000107490,000107490
+TOS_BETA,moves,event_id,mapped,Container,source_record_id,"Tel que reçu, en texte, si la ligne la plus récente du conteneur est un mouvement",,000107490,000107490
+TOS_BETA,moves,version,technical,,,Choix de la ligne à garder quand un event_id a plusieurs versions. Non publiée,,3,
+TOS_BETA,moves,type,mapped,Move,move_category,"Seed mapping_move_categories, avec restow, comparaison exacte",,DS,DISCHARGE
+TOS_BETA,moves,restow,mapped,Move,move_category,"Seed mapping_move_categories, colonne restow_flag, avec type",,false,DISCHARGE
+TOS_BETA,moves,status,mapped,Move,move_status,"Seed mapping_move_statuses, comparaison exacte",,CMP,COMPLETED
+TOS_BETA,moves,container.number,mapped,Move,container_number,"Majuscules, sans espace ni tiret. Chiffre de contrôle jamais corrigé",,NRVU 738910-7,NRVU7389107
+TOS_BETA,moves,container.number,mapped,Container,container_number,"Majuscules, sans espace ni tiret. Chiffre de contrôle jamais corrigé. Lignes CANCELLED écartées, puis ligne la plus récente du conteneur",,NRVU 738910-7,NRVU7389107
+TOS_BETA,moves,container.number,mapped,Container,owner_prefix,Quatre premiers caractères du numéro normalisé,,NRVU 738910-7,NRVU
+TOS_BETA,moves,container.number,mapped,Container,is_check_digit_valid,Vrai si le onzième caractère est le chiffre calculé sur les dix premiers (ISO 6346),,NRVU 738910-7,true
+TOS_BETA,moves,container.iso,mapped,Container,iso_type_code,Tel que reçu,,42G1,42G1
+TOS_BETA,moves,container.iso,mapped,Container,length_ft,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,ft,42G1,40
+TOS_BETA,moves,container.iso,mapped,Container,teu,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,TEU,42G1,2
+TOS_BETA,moves,container.weight_t,mapped,Move,gross_weight_kg,Tonnes multipliées par 1 000,kg,17.562,17562.00
+TOS_BETA,moves,route.from,mapped,Move,from_location,"Seed mapping_locations, comparaison exacte",,VSL,VESSEL
+TOS_BETA,moves,route.to,mapped,Move,to_location,"Seed mapping_locations, comparaison exacte",,YRD,YARD
+TOS_BETA,moves,equipment,mapped,Move,che_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003). Vide : aucun engin affecté",,STS-6,94c61ef89af85a5d2c94819eba386cb5
+TOS_BETA,moves,visit_id,mapped,Move,vessel_call_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003). Vide : mouvement de parc ou de porte, jamais le hash d'une valeur vide",,VC-000554,418c2e4bb550582fa510090dc6300d7c
+TOS_BETA,moves,started_at,mapped,Move,started_at_utc,Déjà en UTC : aucune conversion de fuseau. Vide : mouvement jamais commencé,UTC,2026-10-04T03:36:36Z,2026-10-04 03:36:36
+TOS_BETA,moves,completed_at,mapped,Move,ended_at_utc,Déjà en UTC : aucune conversion de fuseau. Vide : mouvement non terminé ou annulé,UTC,2026-10-04T03:38:34Z,2026-10-04 03:38:34
+TOS_BETA,moves,completed_at,mapped,Move,business_date,Date de ended_at_utc à l'heure de Paris (ADR 002). Vide comme ended_at_utc,date,2026-10-04T03:38:34Z,2026-10-04
+TOS_BETA,moves,,mapped,Move,has_ambiguous_time,"Non fourni : toujours faux, Beta n'envoie pas d'heure locale",,,false
+TOS_BETA,moves,,mapped,Move,corrects_source_record_id,"Non fourni : toujours vide, Beta corrige par numéro de version",,,
+TOS_BETA,vessel_calls,visit_id,mapped,Vessel Call,vessel_call_id,"Hash de source_system, terminal_id et de cette valeur, dans cet ordre (ADR 003)",,VC-000555,3147ada5645e1f7baa99c31a9b831f51
+TOS_BETA,vessel_calls,visit_id,mapped,Vessel Call,source_record_id,"Tel que reçu, en texte",,VC-000555,VC-000555
+TOS_BETA,vessel_calls,version,technical,,,Choix de la ligne à garder quand un visit_id a plusieurs versions. Non publiée,,1,
+TOS_BETA,vessel_calls,vessel.imo,mapped,Vessel Call,imo_number,"Tel que reçu, en texte, 7 chiffres sans préfixe IMO",,1725059,1725059
+TOS_BETA,vessel_calls,vessel.name,mapped,Vessel Call,vessel_name,Tel que reçu,,IRON CREST,IRON CREST
+TOS_BETA,vessel_calls,vessel.voyage,mapped,Vessel Call,voyage_number,"Tel que reçu, en texte",,223N,223N
+TOS_BETA,vessel_calls,eta,mapped,Vessel Call,eta_port_utc,Déjà en UTC : aucune conversion de fuseau,UTC,2026-10-03T02:30:00Z,2026-10-03 02:30:00
+TOS_BETA,vessel_calls,ata,mapped,Vessel Call,ata_port_utc,Déjà en UTC : aucune conversion de fuseau. Vide : navire pas encore arrivé au port,UTC,2026-10-03T06:24:00Z,2026-10-03 06:24:00
+TOS_BETA,vessel_calls,berthed_at,mapped,Vessel Call,berthed_at_utc,Déjà en UTC : aucune conversion de fuseau. Vide : navire pas encore à quai,UTC,2026-10-03T21:08:00Z,2026-10-03 21:08:00
+TOS_BETA,vessel_calls,departed_at,mapped,Vessel Call,departed_at_utc,Déjà en UTC : aucune conversion de fuseau. Vide : navire pas encore parti,UTC,2026-10-05T14:31:00Z,2026-10-05 14:31:00
+TOS_BETA,vessel_calls,departed_at,mapped,Vessel Call,business_date,Date de departed_at_utc à l'heure de Paris (ADR 002). Vide comme departed_at_utc,date,2026-10-05T14:31:00Z,2026-10-05
+TOS_BETA,vessel_calls,,mapped,Vessel Call,has_ambiguous_time,"Non fourni : toujours faux, Beta n'envoie pas d'heure locale",,,false
+TOS_BETA,initial_stock,container.number,mapped,Container,source_record_id,"Numéro tel que reçu, si la ligne la plus récente du conteneur est celle du stock initial",,OSTU 740130-7,OSTU 740130-7
+TOS_BETA,initial_stock,container.number,mapped,Container,container_number,"Majuscules, sans espace ni tiret. Chiffre de contrôle jamais corrigé. Une ligne de mouvement plus récente l'emporte",,OSTU 740130-7,OSTU7401307
+TOS_BETA,initial_stock,container.number,mapped,Container,owner_prefix,Quatre premiers caractères du numéro normalisé,,OSTU 740130-7,OSTU
+TOS_BETA,initial_stock,container.number,mapped,Container,is_check_digit_valid,Vrai si le onzième caractère est le chiffre calculé sur les dix premiers (ISO 6346),,OSTU 740130-7,true
+TOS_BETA,initial_stock,container.iso,mapped,Container,iso_type_code,Tel que reçu,,22G1,22G1
+TOS_BETA,initial_stock,container.iso,mapped,Container,length_ft,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,ft,22G1,20
+TOS_BETA,initial_stock,container.iso,mapped,Container,teu,Lu dans ref_iso_size_type. Vide si le code est absent du référentiel,TEU,22G1,1
+TOS_BETA,initial_stock,container.weight_t,discarded,,,Le poids est porté par Move et une ligne de stock n'est pas un mouvement,t,19.580,
+TOS_BETA,initial_stock,in_yard_since,discarded,,,Aucun KPI ne l'utilise et le séjour en parc est hors périmètre (docs/tic40_alignment.md),,2026-08-27T22:12:24Z,
