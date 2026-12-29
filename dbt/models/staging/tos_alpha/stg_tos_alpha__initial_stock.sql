@@ -32,6 +32,7 @@ SELECT
     file_version,
     source_file,
     source_row_number,
+    1::NUMBER(18, 0) AS received_row_count,
     CONVERT_TIMEZONE('UTC', loaded_at)::TIMESTAMP_NTZ AS loaded_at,
     load_id
 FROM latest_rows
