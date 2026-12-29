@@ -1,0 +1,7 @@
+source_system,source_code,location,mapping_version
+TOS_ALPHA,VESSEL,VESSEL,v1
+TOS_ALPHA,YARD,YARD,v1
+TOS_ALPHA,GATE,GATE,v1
+TOS_BETA,VSL,VESSEL,v1
+TOS_BETA,YRD,YARD,v1
+TOS_BETA,GTE,GATE,v1
