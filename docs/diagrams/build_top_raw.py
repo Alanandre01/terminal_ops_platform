@@ -76,7 +76,7 @@ def build() -> str:
         "    " + table_node("manifests", "MANIFESTS", MANIFESTS_COLUMNS, INGESTION_COLOR, "un manifeste par dépôt chargé"),
         "    " + table_node("load_log", "LOAD_LOG",
                    [(c, LOAD_LOG_TYPES.get(c, "VARCHAR")) for c in sql.LOAD_LOG_COLUMNS] + [("LOGGED_AT", "TIMESTAMP_TZ")],
-                   INGESTION_COLOR, "une ligne par fichier listé et par tentative ; STATUS : LOADED, REFUSED, FAILED"),
+                   INGESTION_COLOR, "une ligne par fichier listé et par tentative"),
         "    }",
         "    { rank=same; s3; integration; stage; }",
     ]
@@ -100,6 +100,8 @@ def build() -> str:
         '  SOURCE_ROW_NUMBER  NUMBER  METADATA$FILE_ROW_NUMBER (1 = 1re ligne de données)\\l'
         '  LOADED_AT  TIMESTAMP_TZ  début du run\\l'
         '  LOAD_ID  VARCHAR(36)  exécution du chargeur\\l\\l'
+        'LOAD_LOG.STATUS : LOADED, REFUSED, FAILED,\\l'
+        '  RELOADED, RELOAD_FAILED (rechargement explicite)\\l\\l'
         'Aucune clé étrangère déclarée. Liens logiques :\\l'
         '  table brute.LOAD_ID = LOAD_LOG.LOAD_ID\\l'
         '  nom de fichier de SOURCE_FILE = LOAD_LOG.FILE_NAME\\l'
