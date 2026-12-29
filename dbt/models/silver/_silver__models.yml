@@ -1,0 +1,96 @@
+version: 2
+
+# Définitions : docs/semantic_dictionary.md. Une colonne qui n'est jamais vide dans le dictionnaire a un test not_null.
+# Les tests de ce fichier sont en severity error : une clé en double, un champ obligatoire vide ou une valeur hors liste
+# fausserait les comptages des consommateurs.
+models:
+  - name: silver_tic_moves
+    description: >
+      Mouvements de conteneurs harmonisés, une ligne par mouvement, quel que soit le TOS. Horodatages en UTC. run_id n'est
+      pas porté par les lignes : il sera dans le journal des publications.
+    columns:
+      - name: move_id
+        description: "Identifiant canonique du mouvement (ADR 003)."
+        data_tests:
+          - not_null
+          - unique
+      - name: move_category
+        description: "Nature du mouvement."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [LOAD, DISCHARGE, RESTOW, YARD_MOVE, RECEIVAL, DELIVERY]
+      - name: move_status
+        description: "Avancement du mouvement. Seul COMPLETED compte dans les KPI."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [PLANNED, IN_PROGRESS, COMPLETED, CANCELLED]
+      - name: container_number
+        description: "Conteneur déplacé, numéro normalisé."
+        data_tests:
+          - not_null
+      - name: vessel_call_id
+        description: "Escale du navire. Vide : mouvement de parc ou de porte, ou numéro non fourni par le TOS."
+      - name: che_id
+        description: "Engin affecté. Vide : aucun engin affecté."
+      - name: from_location
+        description: "Lieu de départ."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [VESSEL, YARD, GATE]
+      - name: to_location
+        description: "Lieu d'arrivée."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [VESSEL, YARD, GATE]
+      - name: started_at_utc
+        description: "Début, en UTC. Vide : mouvement jamais commencé."
+      - name: ended_at_utc
+        description: "Fin, en UTC, telle que le TOS la déclare. Vide : mouvement non terminé ou annulé."
+      - name: business_date
+        description: "Jour de la fin, à l'heure de Paris (ADR 002). Vide comme ended_at_utc."
+      - name: gross_weight_kg
+        description: "Poids brut, en kilogrammes."
+        data_tests:
+          - not_null
+      - name: corrects_source_record_id
+        description: "Identifiant source de la ligne que celle-ci remplace (Alpha)."
+      - name: has_ambiguous_time
+        description: "Vrai si une heure reçue existe deux fois, au changement d'heure."
+        data_tests:
+          - not_null
+      - name: source_system
+        description: "TOS d'origine."
+        data_tests:
+          - not_null
+      - name: terminal_id
+        description: "Terminal."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "Identifiant du mouvement dans le TOS, tel que reçu."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+        data_tests:
+          - not_null
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+        data_tests:
+          - not_null
+      - name: mapping_version
+        description: "Version des tables de correspondance utilisées."
+        data_tests:
+          - not_null
