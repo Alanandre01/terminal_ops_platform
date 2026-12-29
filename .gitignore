@@ -41,6 +41,7 @@ generator/output/
 *.csv
 !dbt/seeds/**/*.csv
 !dbt/tests/golden/**/*.csv
+!docs/mapping/*.csv
 
 # Editeurs et OS
 .idea/

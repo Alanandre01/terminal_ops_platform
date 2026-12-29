@@ -2,7 +2,7 @@
 
 Définitions des entités et des champs de la Silver canonique : ce qu'est une ligne, ce que contient chaque colonne, dans quelle unité, et ce que veut dire une valeur vide. Une définition est la même pour les quatre terminaux, quel que soit le TOS.
 
-La correspondance avec le vocabulaire TIC 4.0 est dans [tic40_alignment.md](tic40_alignment.md). La correspondance avec les colonnes des TOS sera dans `docs/mapping/field_mapping.csv`.
+La correspondance avec le vocabulaire TIC 4.0 est dans [tic40_alignment.md](tic40_alignment.md). La correspondance avec les colonnes des TOS est dans `docs/mapping/field_mapping.csv`, expliquée dans [mapping/README.md](mapping/README.md).
 
 ## 1. Règles communes
 
