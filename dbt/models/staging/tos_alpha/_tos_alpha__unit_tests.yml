@@ -229,3 +229,22 @@ unit_tests:
         - {source_record_id: "3", file_business_date: "2026-10-24"}
         - {source_record_id: "4", file_business_date: "2026-10-26"}
         - {source_record_id: "5", file_business_date: "2026-10-27"}
+
+  - name: alpha_move_shared_with_beta
+    model: stg_tos_alpha__moves
+    description: >
+      Le même mouvement que beta_move_shared_with_alpha, au format d'Alpha. La sortie est l'entrée de
+      the_same_move_is_identical_whatever_the_tos (Sprint 2, story 6).
+    overrides:
+      macros:
+        is_dev_target: false
+    given:
+      - input: source('tos_alpha', 'moves')
+        rows:
+          - {move_id: "1018422", move_code: "LOAD", move_status: "DONE", container_no: "OSTU1234563", iso_type: "45G1", weight_kg: "24180", from_loc: "YARD", to_loc: "VESSEL", che_code: "QC01", call_no: "C2600712", start_time: "2026-10-05 10:12:44", end_time: "2026-10-05 10:14:31", corrected_from_id: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-05/T1_moves_20261005_v01.csv"}
+      - input: ref('cfg_terminals')
+        rows:
+          - {terminal_id: "T1", timezone: "Europe/Paris"}
+    expect:
+      rows:
+        - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1018422", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", container_number: "OSTU1234563", is_check_digit_valid: true, iso_type_code: "45G1", gross_weight_kg: "24180.00", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C2600712", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", has_ambiguous_time: false, corrects_source_record_id: null}

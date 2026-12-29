@@ -352,3 +352,27 @@ unit_tests:
         - {source_record_id: "3", file_business_date: "2026-10-24"}
         - {source_record_id: "4", file_business_date: "2026-10-26"}
         - {source_record_id: "5", file_business_date: "2026-10-27"}
+
+  - name: beta_move_shared_with_alpha
+    model: stg_tos_beta__moves
+    description: >
+      Le même mouvement que alpha_move_shared_with_beta, au format de Beta. La sortie est l'entrée de
+      the_same_move_is_identical_whatever_the_tos (Sprint 2, story 6).
+    overrides:
+      macros:
+        is_dev_target: false
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000107490", "version": 1, "type": "LD", "restow": false, "status": "CMP", "container": {"number": "OSTU 123456-3", "iso": "45G1", "weight_t": 24.180}, "route": {"from": "YRD", "to": "VSL"}, "equipment": "STS-1", "visit_id": "VC-000412", "started_at": "2026-10-05T08:12:44Z", "completed_at": "2026-10-05T08:14:31Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-05/T3_moves_20261005_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000107490", source_move_code: "LD", source_restow_flag: false, source_move_status: "CMP", container_number: "OSTU1234563", is_check_digit_valid: true, iso_type_code: "45G1", gross_weight_kg: "24180.00", source_from_location: "YRD", source_to_location: "VSL", source_che_code: "STS-1", source_call_number: "VC-000412", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", has_ambiguous_time: false, corrects_source_record_id: null}
