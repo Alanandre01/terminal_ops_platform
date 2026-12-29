@@ -12,11 +12,11 @@ WITH identified_rows AS (
 ranked_rows AS (
     SELECT
         *,
-        ROW_NUMBER() OVER ({{ latest_move_window() }}) AS version_rank,
-        FIRST_VALUE(file_business_date) OVER ({{ latest_move_window() }}) AS kept_file_business_date,
-        FIRST_VALUE(source_version) OVER ({{ latest_move_window() }}) AS kept_source_version,
-        FIRST_VALUE(source_file) OVER ({{ latest_move_window() }}) AS kept_source_file,
-        FIRST_VALUE(source_row_number) OVER ({{ latest_move_window() }}) AS kept_source_row_number
+        ROW_NUMBER() OVER ({{ latest_row_window() }}) AS version_rank,
+        FIRST_VALUE(file_business_date) OVER ({{ latest_row_window() }}) AS kept_file_business_date,
+        FIRST_VALUE(source_version) OVER ({{ latest_row_window() }}) AS kept_source_version,
+        FIRST_VALUE(source_file) OVER ({{ latest_row_window() }}) AS kept_source_file,
+        FIRST_VALUE(source_row_number) OVER ({{ latest_row_window() }}) AS kept_source_row_number
     FROM identified_rows
 )
 
