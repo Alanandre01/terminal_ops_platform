@@ -1,0 +1,5 @@
+terminal_id,terminal_name,port_unlocode,source_system,timezone,yard_capacity_teu,first_shift_start_hour,shift_length_hours,is_active,go_live_date
+T1,Ostrea Le Havre,FRLEH,TOS_ALPHA,Europe/Paris,24000,6,8,true,2026-10-01
+T2,Ostrea Fos-sur-Mer,FRFOS,TOS_ALPHA,Europe/Paris,18000,6,8,true,2026-10-01
+T3,Ostrea Dunkerque,FRDKK,TOS_BETA,Europe/Paris,15000,7,12,true,2026-10-01
+T4,Ostrea Montoir-de-Bretagne,FRMTX,TOS_GAMMA,Europe/Paris,9000,5,8,false,2026-10-01
