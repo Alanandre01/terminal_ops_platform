@@ -1,0 +1,102 @@
+version: 2
+
+# Configuration de la plateforme (préfixe cfg_). Une valeur propre à un terminal se lit ici, jamais dans le SQL.
+# Tous les tests sont en severity error : une clé en double multiplierait les lignes de chaque jointure,
+# une valeur vide ou fausse décalerait les heures, les shifts ou le taux d'occupation de tout un terminal.
+seeds:
+  - name: cfg_terminals
+    description: >
+      Une ligne par terminal. Les six premières colonnes sont les attributs publiés de Terminal
+      (docs/semantic_dictionary.md, section 2). Les quatre autres pilotent le pipeline et ne sont pas publiées.
+      Git garde les anciennes valeurs : pas de colonne de version.
+    config:
+      column_types:
+        terminal_id: varchar
+        terminal_name: varchar
+        port_unlocode: varchar(5)
+        source_system: varchar
+        timezone: varchar
+        yard_capacity_teu: number(10, 2)
+        first_shift_start_hour: number(2, 0)
+        shift_length_hours: number(2, 0)
+        is_active: boolean
+        go_live_date: date
+    data_tests:
+      # Des shifts de même durée doivent couvrir exactement la journée.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "shift_length_hours > 0 AND MOD(24, shift_length_hours) = 0"
+          config:
+            severity: error
+      # Le premier shift qui commence après minuit commence forcément avant la fin d'une durée de shift.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "first_shift_start_hour >= 0 AND first_shift_start_hour < shift_length_hours"
+          config:
+            severity: error
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "yard_capacity_teu > 0"
+          config:
+            severity: error
+      # Snowflake refuse un fuseau inconnu : le test tombe alors en erreur.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "CONVERT_TIMEZONE(timezone, 'UTC', '2026-10-01 00:00:00'::TIMESTAMP_NTZ) IS NOT NULL"
+          config:
+            severity: error
+    columns:
+      - name: terminal_id
+        description: "Identifiant du terminal, lu dans le chemin des fichiers déposés. Clé du seed (ADR 003)."
+        data_tests:
+          - unique
+          - not_null
+      - name: terminal_name
+        description: "Nom lisible du terminal."
+        data_tests:
+          - not_null
+      - name: port_unlocode
+        description: "Port du terminal, code UN/LOCODE."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('ref_unlocode')
+                field: locode
+      - name: source_system
+        description: "TOS qui fournit les données du terminal."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [TOS_ALPHA, TOS_BETA, TOS_GAMMA]
+      - name: timezone
+        description: "Fuseau horaire du terminal, nom IANA."
+        data_tests:
+          - not_null
+      - name: yard_capacity_teu
+        description: "Capacité du parc en TEU, dénominateur du taux d'occupation."
+        data_tests:
+          - not_null
+      - name: first_shift_start_hour
+        description: >
+          Heure locale du premier shift qui commence après minuit. Les suivants commencent toutes les
+          shift_length_hours : 6 et 8 donnent 6 h, 14 h et 22 h.
+        data_tests:
+          - not_null
+      - name: shift_length_hours
+        description: >
+          Durée d'un shift à l'horloge locale. Au changement d'heure, la durée réelle du shift de nuit
+          diffère d'une heure.
+        data_tests:
+          - not_null
+      - name: is_active
+        description: >
+          Vrai si le pipeline traite ce terminal. T4 est à faux tant que Gamma n'est pas intégré (Sprint 4),
+          même si ses fichiers sont chargés dans TOP_RAW.
+        data_tests:
+          - not_null
+      - name: go_live_date
+        description: "Première journée d'exploitation attendue par la plateforme pour ce terminal."
+        data_tests:
+          - not_null
