@@ -1,20 +1,33 @@
 version: 2
 
-# Fixtures décidées le 29 décembre 2026 (Sprint 2, stories 6 et 7). Conteneurs et escales fictifs.
+# Fixtures décidées le 29 décembre 2026 (Sprint 2, stories 6 à 8). Conteneurs et escales fictifs.
 # Seules les colonnes utiles sont données : les autres valent NULL.
 unit_tests:
-  - name: an_incomplete_move_is_not_published
+  - name: a_new_code_is_not_published
     model: silver_tic_moves
     description: >
-      Une ligne incomplète reste dans int_moves_mapped, jamais en Silver.
+      TRSH n'a pas de correspondance. Mêmes entrées que a_new_code_goes_to_quarantine : chaque ligne sort d'un seul côté.
     given:
       - input: ref('int_moves_mapped')
         rows:
-          - {move_id: "a1", move_category: "LOAD", source_record_id: "1001", is_complete: true}
-          - {move_id: "a2", move_category: null, source_record_id: "1002", is_complete: false}
+          - {move_id: "a1", move_category: "LOAD", source_move_code: "LOAD", source_record_id: "1001", rejection_reasons: null, is_complete: true}
+          - {move_id: "a2", move_category: null, source_move_code: "TRSH", source_record_id: "1002", rejection_reasons: "UNMAPPED_MOVE_CATEGORY", is_complete: false}
     expect:
       rows:
         - {move_id: "a1", move_category: "LOAD", source_record_id: "1001"}
+
+  - name: a_new_code_goes_to_quarantine
+    model: quarantine_moves
+    description: >
+      Le code reçu et le motif accompagnent la ligne.
+    given:
+      - input: ref('int_moves_mapped')
+        rows:
+          - {move_id: "a1", move_category: "LOAD", source_move_code: "LOAD", source_record_id: "1001", rejection_reasons: null, is_complete: true}
+          - {move_id: "a2", move_category: null, source_move_code: "TRSH", source_record_id: "1002", rejection_reasons: "UNMAPPED_MOVE_CATEGORY", is_complete: false}
+    expect:
+      rows:
+        - {move_id: "a2", source_move_code: "TRSH", source_record_id: "1002", rejection_reasons: "UNMAPPED_MOVE_CATEGORY"}
 
   - name: vessel_call_business_date_is_the_paris_date_of_the_departure
     model: silver_vessel_calls

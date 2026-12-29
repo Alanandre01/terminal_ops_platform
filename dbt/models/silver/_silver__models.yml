@@ -240,3 +240,63 @@ models:
         description: "Version des tables de correspondance en vigueur."
         data_tests:
           - not_null
+
+  - name: quarantine_moves
+    description: >
+      Mouvements exclus de silver_tic_moves, une ligne par mouvement, avec les motifs et les valeurs reçues. Reconstruite avec
+      la Silver. Lecture et correction : docs/mapping/README.md, section 4.
+    columns:
+      - name: move_id
+        description: "Clé du mouvement, comme dans silver_tic_moves. Vide sans identifiant source."
+      - name: rejection_reasons
+        description: "Tous les motifs de la ligne, séparés par une virgule."
+        data_tests:
+          - not_null
+      - name: source_move_code
+        description: "Code de mouvement, tel que reçu."
+      - name: source_restow_flag
+        description: "Indicateur de restow de Beta."
+      - name: source_move_status
+        description: "Statut, tel que reçu."
+      - name: source_from_location
+        description: "Lieu de départ, tel que reçu."
+      - name: source_to_location
+        description: "Lieu d'arrivée, tel que reçu."
+      - name: container_number
+        description: "Numéro normalisé."
+      - name: gross_weight_kg
+        description: "Poids brut, en kilogrammes."
+      - name: started_at_utc
+        description: "Début, en UTC."
+      - name: ended_at_utc
+        description: "Fin, en UTC."
+      - name: file_business_date
+        description: "Journée couverte par le fichier : une ligne rejetée peut ne pas avoir de business_date."
+        data_tests:
+          - not_null
+      - name: source_system
+        description: "TOS d'origine."
+        data_tests:
+          - not_null
+      - name: terminal_id
+        description: "Terminal."
+        data_tests:
+          - not_null
+      - name: source_record_id
+        description: "Identifiant dans le TOS, tel que reçu. Vide : motif MISSING_SOURCE_ID."
+      - name: source_file
+        description: "Chemin du fichier chargé."
+        data_tests:
+          - not_null
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier."
+        data_tests:
+          - not_null
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+        data_tests:
+          - not_null
+      - name: mapping_version
+        description: "Version des tables de correspondance qui a rejeté la ligne."
+        data_tests:
+          - not_null

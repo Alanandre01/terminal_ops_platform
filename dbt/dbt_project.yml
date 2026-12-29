@@ -15,6 +15,11 @@ vars:
   # Période lue par défaut en dev (ADR 008) : elle contient le changement d'heure du 25 octobre.
   dev_start_date: "2026-10-24"
   dev_end_date: "2026-10-26"
+  # Part des mouvements d'un terminal sur une journée de fichier, au-delà de laquelle un test réagit (Sprint 2, story 8).
+  # Quarantaine : erreur. Le code le plus rare, un restow de Beta, fait 1 % des mouvements de T3.
+  quarantine_error_rate: 0.005
+  # Chiffre de contrôle faux : alerte. Maximum observé en octobre 2026 : 0,43 %.
+  check_digit_warn_rate: 0.01
 
 models:
   terminal_ops_platform:
