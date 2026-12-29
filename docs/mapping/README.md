@@ -47,3 +47,22 @@ Une ligne par couple colonne source et champ canonique. Une colonne source peut 
 1. Modifier la ligne, ou en ajouter une.
 2. Passer `mapping_version` à la valeur suivante (`v2`) sur **toutes** les lignes des **trois** seeds. La Silver n'a qu'une colonne `mapping_version` ; le test `assert_mapping_version_is_shared` échoue si les versions diffèrent.
 3. Ouvrir une pull request. Les seeds ne gardent que la version en cours ; git garde les précédentes.
+
+## 4. Quarantaine
+
+Un mouvement incomplet n'entre pas dans `silver_tic_moves`. Il est dans `quarantine_moves`, avec les valeurs reçues et tous ses motifs dans `rejection_reasons`, séparés par une virgule. La ligne la plus récente du mouvement décide : une ligne plus ancienne n'est jamais publiée à sa place.
+
+| Motif | Cause | Correction |
+|-------|-------|------------|
+| `UNMAPPED_MOVE_CATEGORY` | Code de mouvement, avec l'indicateur de restow, vide ou absent du seed | Ajouter la correspondance (section 3) |
+| `UNMAPPED_MOVE_STATUS` | Statut vide ou absent du seed | Ajouter la correspondance |
+| `UNMAPPED_FROM_LOCATION`, `UNMAPPED_TO_LOCATION` | Lieu vide ou absent du seed | Ajouter la correspondance |
+| `MISSING_SOURCE_ID` | Identifiant source vide | Demander la correction au TOS |
+| `MISSING_CONTAINER_NUMBER`, `MISSING_GROSS_WEIGHT` | Champ obligatoire vide | Demander la correction au TOS |
+
+Une ligne quitte la quarantaine toute seule au run suivant, quand la correspondance existe ou que le TOS a renvoyé une ligne correcte.
+
+- **Alerte** dès une ligne en quarantaine.
+- **Erreur** quand un terminal dépasse 0,5 % de ses mouvements sur une journée de fichier (`quarantine_error_rate` dans `dbt_project.yml`). Rien n'est alors publié.
+
+Un chiffre de contrôle faux n'est pas un motif : le mouvement a eu lieu. Une heure illisible non plus : c'est un changement de format, que l'accord d'interface refuse, et un test du staging s'arrête en erreur.

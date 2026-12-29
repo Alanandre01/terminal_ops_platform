@@ -122,6 +122,8 @@ Déplacement d'un conteneur d'un lieu à un autre par un engin, suivi depuis sa 
 
 S'y ajoutent les colonnes de traçabilité. `source_record_id` contient l'identifiant du mouvement tel que reçu.
 
+Un mouvement auquel il manque un champ marqué "Jamais", ou dont un code n'a pas de correspondance, n'est pas publié : il va dans `quarantine_moves` avec ses motifs ([mapping/README.md](mapping/README.md), section 4).
+
 ### Catégories
 
 | `move_category` | Définition | Départ | Arrivée | Synonyme courant |
@@ -171,7 +173,7 @@ S'y ajoutent les colonnes de traçabilité. Elles décrivent la ligne source la 
 - **Les mouvements annulés sont écartés.** Une ligne corrigée porte parfois, par erreur, le numéro d'un autre conteneur. Sur les données simulées, 58 conteneurs auraient sinon deux codes taille-type, contre aucun avec cette règle une fois toutes les corrections reçues. Un mouvement `CANCELLED` peut donc citer un conteneur absent de cette table : le test de relation doit l'ignorer.
 - **Deux codes taille-type sont possibles en attendant une correction.** Un numéro mal écrit peut désigner un autre conteneur jusqu'au fichier suivant. La ligne la plus récente l'emporte et un test alerte.
 - **Plusieurs mouvements le même jour.** L'accord d'interface ne départage que les lignes d'un même mouvement. Pour un conteneur, l'ordre est : journée couverte la plus récente, mouvement avant stock initial, heure la plus tardive (fin, sinon début, sans heure en dernier), puis identifiant source.
-- **Un numéro au chiffre de contrôle faux est gardé et signalé, jamais corrigé.** L'erreur peut porter sur n'importe quel caractère : recalculer le chiffre serait une supposition. Un même conteneur peut donc apparaître sous deux numéros. Le passage de ces lignes en quarantaine sera décidé avec les tests de qualité.
+- **Un numéro au chiffre de contrôle faux est gardé et signalé, jamais corrigé.** L'erreur peut porter sur n'importe quel caractère : recalculer le chiffre serait une supposition. Un même conteneur peut donc apparaître sous deux numéros. Ses mouvements sont publiés. Une alerte part quand un terminal dépasse 1 % de numéros faux sur une journée.
 - **Le poids est sur Move**, car il change d'un voyage à l'autre.
 
 ## 6. Shift

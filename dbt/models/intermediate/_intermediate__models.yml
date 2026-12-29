@@ -45,8 +45,10 @@ models:
       Ligne gardée de chaque mouvement, avec les champs canoniques et les valeurs reçues du TOS. Les codes sont comparés
       exactement (docs/mapping/README.md). Une ligne incomplète n'entre pas dans la Silver.
     columns:
+      - name: rejection_reasons
+        description: "Motifs de rejet, séparés par une virgule (docs/mapping/README.md, section 4). Vide : ligne complète."
       - name: is_complete
-        description: "Vrai si l'identifiant source, la catégorie, le statut et les deux lieux sont remplis."
+        description: "Vrai si la ligne n'a aucun motif de rejet. Vraie : silver_tic_moves. Fausse : quarantine_moves."
         data_tests:
           - not_null
       - name: mapping_version

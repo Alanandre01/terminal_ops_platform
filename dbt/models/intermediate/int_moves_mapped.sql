@@ -39,6 +39,28 @@ mapped_rows AS (
         ON
             current_rows.source_system = destinations.source_system
             AND current_rows.source_to_location = destinations.source_code
+),
+
+-- Tous les motifs d'une ligne, dans un ordre fixe. NULL : la ligne est complète et sera publiée.
+checked_rows AS (
+    SELECT
+        *,
+        NULLIF(
+            ARRAY_TO_STRING(
+                ARRAY_CONSTRUCT_COMPACT(
+                    IFF(source_record_id IS NULL, 'MISSING_SOURCE_ID', NULL),
+                    IFF(move_category IS NULL, 'UNMAPPED_MOVE_CATEGORY', NULL),
+                    IFF(move_status IS NULL, 'UNMAPPED_MOVE_STATUS', NULL),
+                    IFF(from_location IS NULL, 'UNMAPPED_FROM_LOCATION', NULL),
+                    IFF(to_location IS NULL, 'UNMAPPED_TO_LOCATION', NULL),
+                    IFF(container_number IS NULL, 'MISSING_CONTAINER_NUMBER', NULL),
+                    IFF(gross_weight_kg IS NULL, 'MISSING_GROSS_WEIGHT', NULL)
+                ),
+                ', '
+            ),
+            ''
+        ) AS rejection_reasons
+    FROM mapped_rows
 )
 
 SELECT
@@ -62,13 +84,8 @@ SELECT
     source_file,
     loaded_at,
     mapping_version,
-    (
-        source_record_id IS NOT NULL
-        AND move_category IS NOT NULL
-        AND move_status IS NOT NULL
-        AND from_location IS NOT NULL
-        AND to_location IS NOT NULL
-    ) AS is_complete,
+    rejection_reasons,
+    rejection_reasons IS NULL AS is_complete,
     source_move_code,
     source_restow_flag,
     source_move_status,
@@ -80,4 +97,4 @@ SELECT
     is_check_digit_valid,
     file_business_date,
     source_row_number
-FROM mapped_rows
+FROM checked_rows
