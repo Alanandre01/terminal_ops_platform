@@ -1,0 +1,17 @@
+version: 2
+
+# Tables brutes de Beta, créées et chargées par ingestion/ (ingestion/sql/04_tos_beta.sql) : un objet JSON par ligne,
+# dans la colonne RECORD (VARIANT). La fraîcheur est contrôlée sur les manifestes (ingestion/check_completeness.py),
+# pas ici. equipment, downtimes et yard_check seront déclarées avec leurs modèles, au Sprint 4.
+sources:
+  - name: tos_beta
+    description: "TOS Beta : T3 (Dunkerque). Champs décrits dans generator/SPEC.md, section 5.2."
+    database: TOP_RAW
+    schema: TOS_BETA
+    tables:
+      - name: moves
+        description: "Mouvements. Un mouvement non terminé revient dans chaque fichier quotidien. Un fichier peut contenir plusieurs versions d'un mouvement et des doublons exacts."
+      - name: vessel_calls
+        description: "Escales annoncées, à quai ou parties pendant la journée. Un fichier peut contenir plusieurs versions d'une escale."
+      - name: initial_stock
+        description: "Conteneurs en parc le 1er octobre 2026 à 0 h. Un seul dépôt."
