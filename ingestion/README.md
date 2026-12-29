@@ -12,6 +12,18 @@ Dépôt des fichiers simulés dans S3, puis chargement et rechargement dans `TOP
 | `loader/` | Contrat des fichiers, heure du run, manifestes, contrôles, requêtes, accès S3 et Snowflake |
 | `sql/` | Stage, file formats et tables, créés par le chargeur avec `TOP_LOADER` (`CREATE ... IF NOT EXISTS`) |
 
+## Schéma de `TOP_RAW`
+
+![Schéma de TOP_RAW : intégration S3, stage, MANIFESTS, LOAD_LOG et les 18 tables brutes](../docs/diagrams/top_raw.png)
+
+Généré depuis `ingestion/loader/contract.py` par `docs/diagrams/build_top_raw.py` (source Graphviz `top_raw.dot`). Après un changement de colonnes, relancer :
+
+```powershell
+python docs/diagrams/build_top_raw.py
+```
+
+Sans Graphviz sur le poste, le script réécrit seulement `top_raw.dot`.
+
 ## Commandes
 
 Depuis la racine du repo, venv activé, `.env` du poste renseigné (voir `.env.example`).
