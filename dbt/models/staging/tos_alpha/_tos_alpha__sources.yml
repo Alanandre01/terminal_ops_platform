@@ -1,0 +1,17 @@
+version: 2
+
+# Tables brutes d'Alpha, créées et chargées par ingestion/ (ingestion/sql/03_tos_alpha.sql) : tout est en texte,
+# tel que reçu. La fraîcheur est contrôlée sur les manifestes (ingestion/check_completeness.py), pas ici.
+# equipment, downtimes et yard_check seront déclarées avec leurs modèles, au Sprint 4.
+sources:
+  - name: tos_alpha
+    description: "TOS Alpha : T1 (Le Havre) et T2 (Fos-sur-Mer). Colonnes décrites dans generator/SPEC.md, section 5.1."
+    database: TOP_RAW
+    schema: TOS_ALPHA
+    tables:
+      - name: moves
+        description: "Mouvements. Un mouvement non terminé revient dans chaque fichier quotidien."
+      - name: vessel_calls
+        description: "Escales annoncées, à quai ou parties pendant la journée."
+      - name: initial_stock
+        description: "Conteneurs en parc le 1er octobre 2026 à 0 h. Un seul dépôt."

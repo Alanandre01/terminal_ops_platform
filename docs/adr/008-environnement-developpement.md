@@ -1,6 +1,6 @@
 # ADR 008 - Environnement de développement
 
-Statut : accepté le 17 décembre 2026
+Statut : accepté le 17 décembre 2026, complété le 29 décembre 2026 (stock initial)
 
 ## Contexte
 
@@ -66,6 +66,7 @@ Estimation : une séance avec 30 minutes de warehouse allumé coûte 0,5 crédit
 ## Conséquences
 
 - Le filtre de période s'applique dans les modèles staging, sur la journée couverte par le fichier, et seulement quand la cible est `dev`. Un test vérifie que la production n'est pas filtrée.
+- Exception : le stock initial est toujours lu en entier. Il n'existe que pour la journée du 1er octobre ; filtré, il serait vide en `dev` et ses tests passeraient sans rien vérifier.
 - L'occupation du parc a besoin de tout l'historique depuis le 1er octobre. Pour la développer, il faut élargir la période.
 - Le bucket de l'état Terraform est créé à la main, avant le premier `terraform init`. C'est une étape du bootstrap documenté.
 - La CI du Sprint 1 ne se connecte pas à Snowflake : `pytest`, `dbt parse` et `dbt lint`. La création d'un environnement par pull request reste à décider au Sprint 6.
