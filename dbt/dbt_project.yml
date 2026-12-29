@@ -26,6 +26,8 @@ models:
       +materialized: view
     silver:
       +schema: SILVER
+      # Reconstruite en entier à chaque run ; l'incrémental se décide au Sprint 4 (ADR 010).
+      +materialized: table
     gold:
       +schema: GOLD
     audit:

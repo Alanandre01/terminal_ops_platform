@@ -1,0 +1,150 @@
+version: 2
+
+# Fixtures décidées le 29 décembre 2026 (Sprint 2, story 6). Conteneurs et escales fictifs.
+# Seules les colonnes utiles sont données : les autres valent NULL.
+# Les seeds mapping_* cités sans lignes sont lus tels quels : un changement de correspondance se voit ici.
+unit_tests:
+  - name: moves_of_an_inactive_terminal_are_not_read
+    model: int_moves_unioned
+    description: >
+      T2 est inactif : ses mouvements n'entrent ni en Silver, ni dans les lignes écartées. Beta est vide ici.
+    given:
+      - input: ref('stg_tos_alpha__moves')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1001"}
+          - {source_system: "TOS_ALPHA", terminal_id: "T2", source_record_id: "1001"}
+      - input: ref('stg_tos_beta__moves')
+        rows: []
+      - input: ref('cfg_terminals')
+        rows:
+          - {terminal_id: "T1", is_active: true}
+          - {terminal_id: "T2", is_active: false}
+    expect:
+      rows:
+        - {terminal_id: "T1", source_record_id: "1001"}
+
+  - name: the_most_recent_row_of_a_move_is_kept
+    model: int_moves_versioned
+    description: >
+      T1 1002 : le rectificatif du 25, chargé après le fichier du 26, ne l'emporte pas. T3 000100001 : trois versions dans le
+      même fichier. T3 000100002 : la journée passe avant le numéro de version, cas jamais reçu. Le numéro 1001 existe sur T1 et
+      T2 : deux mouvements. Deux lignes sans identifiant ne se remplacent pas.
+    given:
+      - input: ref('int_moves_unioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1001", file_business_date: "2026-10-24", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-24/T1_moves_20261024_v01.csv", source_row_number: 1, loaded_at: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1001", file_business_date: "2026-10-25", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", source_row_number: 2, loaded_at: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1002", file_business_date: "2026-10-25", file_version: 2, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v02.csv", source_row_number: 3, loaded_at: "2026-10-27 10:00:00"}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1002", file_business_date: "2026-10-26", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-26/T1_moves_20261026_v01.csv", source_row_number: 4, loaded_at: "2026-10-27 02:00:00"}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000100001", file_business_date: "2026-10-25", file_version: 1, source_version: 1, source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", source_row_number: 1, loaded_at: null}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000100001", file_business_date: "2026-10-25", file_version: 1, source_version: 2, source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", source_row_number: 2, loaded_at: null}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000100001", file_business_date: "2026-10-25", file_version: 1, source_version: 3, source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", source_row_number: 3, loaded_at: null}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000100002", file_business_date: "2026-10-25", file_version: 1, source_version: 2, source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", source_row_number: 4, loaded_at: null}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000100002", file_business_date: "2026-10-26", file_version: 1, source_version: 1, source_file: "landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl", source_row_number: 1, loaded_at: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T2", source_record_id: "1001", file_business_date: "2026-10-24", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T2/date=2026-10-24/T2_moves_20261024_v01.csv", source_row_number: 1, loaded_at: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", source_row_number: 8, loaded_at: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", source_row_number: 9, loaded_at: null}
+    expect:
+      rows:
+        - {terminal_id: "T1", source_record_id: "1001", file_business_date: "2026-10-24", source_row_number: 1, is_current: false, superseded_reason: "NEWER_BUSINESS_DATE", kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", kept_source_row_number: 2}
+        - {terminal_id: "T1", source_record_id: "1001", file_business_date: "2026-10-25", source_row_number: 2, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", kept_source_row_number: 2}
+        - {terminal_id: "T1", source_record_id: "1002", file_business_date: "2026-10-25", source_row_number: 3, is_current: false, superseded_reason: "NEWER_BUSINESS_DATE", kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-26/T1_moves_20261026_v01.csv", kept_source_row_number: 4}
+        - {terminal_id: "T1", source_record_id: "1002", file_business_date: "2026-10-26", source_row_number: 4, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-26/T1_moves_20261026_v01.csv", kept_source_row_number: 4}
+        - {terminal_id: "T3", source_record_id: "000100001", file_business_date: "2026-10-25", source_row_number: 1, is_current: false, superseded_reason: "NEWER_SOURCE_VERSION", kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", kept_source_row_number: 3}
+        - {terminal_id: "T3", source_record_id: "000100001", file_business_date: "2026-10-25", source_row_number: 2, is_current: false, superseded_reason: "NEWER_SOURCE_VERSION", kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", kept_source_row_number: 3}
+        - {terminal_id: "T3", source_record_id: "000100001", file_business_date: "2026-10-25", source_row_number: 3, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl", kept_source_row_number: 3}
+        - {terminal_id: "T3", source_record_id: "000100002", file_business_date: "2026-10-25", source_row_number: 4, is_current: false, superseded_reason: "NEWER_BUSINESS_DATE", kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl", kept_source_row_number: 1}
+        - {terminal_id: "T3", source_record_id: "000100002", file_business_date: "2026-10-26", source_row_number: 1, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl", kept_source_row_number: 1}
+        - {terminal_id: "T2", source_record_id: "1001", file_business_date: "2026-10-24", source_row_number: 1, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T2/date=2026-10-24/T2_moves_20261024_v01.csv", kept_source_row_number: 1}
+        - {terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", source_row_number: 8, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", kept_source_row_number: 8}
+        - {terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", source_row_number: 9, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_moves_20261025_v01.csv", kept_source_row_number: 9}
+
+  - name: the_same_move_is_identical_whatever_the_tos
+    model: int_moves_mapped
+    description: >
+      Même chargement écrit par Alpha et par Beta : tous les champs métier sont égaux, seules les clés et la traçabilité
+      diffèrent. Les entrées sont les sorties de alpha_move_shared_with_beta et beta_move_shared_with_alpha, qui partent du
+      format brut.
+    given:
+      - input: ref('int_moves_versioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1018422", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", container_number: "OSTU1234563", is_check_digit_valid: true, iso_type_code: "45G1", gross_weight_kg: "24180.00", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C2600712", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", has_ambiguous_time: false, corrects_source_record_id: null, is_current: true}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000107490", source_move_code: "LD", source_restow_flag: false, source_move_status: "CMP", container_number: "OSTU1234563", is_check_digit_valid: true, iso_type_code: "45G1", gross_weight_kg: "24180.00", source_from_location: "YRD", source_to_location: "VSL", source_che_code: "STS-1", source_call_number: "VC-000412", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", has_ambiguous_time: false, corrects_source_record_id: null, is_current: true}
+      - input: ref('mapping_move_categories')
+      - input: ref('mapping_move_statuses')
+      - input: ref('mapping_locations')
+    expect:
+      rows:
+        - {terminal_id: "T1", source_record_id: "1018422", move_category: "LOAD", move_status: "COMPLETED", container_number: "OSTU1234563", from_location: "YARD", to_location: "VESSEL", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", business_date: "2026-10-05", gross_weight_kg: "24180.00", corrects_source_record_id: null, has_ambiguous_time: false, is_complete: true}
+        - {terminal_id: "T3", source_record_id: "000107490", move_category: "LOAD", move_status: "COMPLETED", container_number: "OSTU1234563", from_location: "YARD", to_location: "VESSEL", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", business_date: "2026-10-05", gross_weight_kg: "24180.00", corrects_source_record_id: null, has_ambiguous_time: false, is_complete: true}
+
+  - name: business_date_is_the_paris_date_of_the_end
+    model: int_moves_mapped
+    description: >
+      Minuit à Paris tombe à 22 h UTC en été et à 23 h UTC après le 25 octobre (ADR 002).
+    given:
+      - input: ref('int_moves_versioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1", ended_at_utc: "2026-10-03 21:59:59", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "2", ended_at_utc: "2026-10-03 22:00:00", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "3", ended_at_utc: "2026-10-25 22:59:59", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "4", ended_at_utc: "2026-10-25 23:00:00", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "5", ended_at_utc: null, is_current: true}
+      - input: ref('mapping_move_categories')
+      - input: ref('mapping_move_statuses')
+      - input: ref('mapping_locations')
+    expect:
+      rows:
+        - {source_record_id: "1", business_date: "2026-10-03"}
+        - {source_record_id: "2", business_date: "2026-10-04"}
+        - {source_record_id: "3", business_date: "2026-10-25"}
+        - {source_record_id: "4", business_date: "2026-10-26"}
+        - {source_record_id: "5", business_date: null}
+
+  - name: codes_are_compared_exactly
+    model: int_moves_mapped
+    description: >
+      Restow d'Alpha par son code, restow de Beta par son indicateur. SH avec restow, code entouré d'espaces, statut et lieu
+      inconnus : aucun champ deviné, la ligne est incomplète.
+    given:
+      - input: ref('int_moves_versioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: "RSTW", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: "1", source_row_number: 1}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_move_code: "LD", source_restow_flag: true, source_move_status: "CMP", source_from_location: "YRD", source_to_location: "VSL", source_che_code: "STS-1", source_call_number: "VC-1", is_current: true, source_record_id: "2", source_row_number: 2}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_move_code: "SH", source_restow_flag: true, source_move_status: "CMP", source_from_location: "YRD", source_to_location: "YRD", source_che_code: "STS-1", source_call_number: "VC-1", is_current: true, source_record_id: "3", source_row_number: 3}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: " LOAD", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: "4", source_row_number: 4}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "XXX", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: "5", source_row_number: 5}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "QUAI", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: "6", source_row_number: 6}
+      - input: ref('mapping_move_categories')
+      - input: ref('mapping_move_statuses')
+      - input: ref('mapping_locations')
+    expect:
+      rows:
+        - {source_row_number: 1, move_category: "RESTOW", move_status: "COMPLETED", from_location: "YARD", to_location: "VESSEL", is_complete: true}
+        - {source_row_number: 2, move_category: "RESTOW", move_status: "COMPLETED", from_location: "YARD", to_location: "VESSEL", is_complete: true}
+        - {source_row_number: 3, move_category: null, move_status: "COMPLETED", from_location: "YARD", to_location: "YARD", is_complete: false}
+        - {source_row_number: 4, move_category: null, move_status: "COMPLETED", from_location: "YARD", to_location: "VESSEL", is_complete: false}
+        - {source_row_number: 5, move_category: "LOAD", move_status: null, from_location: "YARD", to_location: "VESSEL", is_complete: false}
+        - {source_row_number: 6, move_category: "LOAD", move_status: "COMPLETED", from_location: "YARD", to_location: null, is_complete: false}
+
+  - name: keys_follow_adr_003
+    model: int_moves_mapped
+    description: >
+      Les deux premières clés sont les exemples de l'ADR 003. Une valeur absente ne donne jamais de clé. Sans identifiant, la
+      ligne est incomplète ; sans engin ni escale, elle est complète.
+    given:
+      - input: ref('int_moves_versioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: "1001", source_row_number: 1}
+          - {source_system: "TOS_ALPHA", terminal_id: "T2", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: "1001", source_row_number: 2}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: "QC01", source_call_number: "C1", is_current: true, source_record_id: null, source_row_number: 3}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_move_code: "LOAD", source_restow_flag: null, source_move_status: "DONE", source_from_location: "YARD", source_to_location: "VESSEL", source_che_code: null, source_call_number: null, is_current: true, source_record_id: "1002", source_row_number: 4}
+      - input: ref('mapping_move_categories')
+      - input: ref('mapping_move_statuses')
+      - input: ref('mapping_locations')
+    expect:
+      rows:
+        - {source_row_number: 1, move_id: "79f8bcdeb4a04d60441e9752bb30a386", che_id: "12c19ab8ae03e30f0022055a7a27a278", vessel_call_id: "9d62fcff23f373af58ee4b49ec19bf9a", is_complete: true}
+        - {source_row_number: 2, move_id: "a7ac1fa83df759ae74bd1206e266e48c", che_id: "6a433e533d369be9e3f7b4e2428a42b7", vessel_call_id: "87ab87db7df30cde7e02ef7c7ee85a0b", is_complete: true}
+        - {source_row_number: 3, move_id: null, che_id: "12c19ab8ae03e30f0022055a7a27a278", vessel_call_id: "9d62fcff23f373af58ee4b49ec19bf9a", is_complete: false}
+        - {source_row_number: 4, move_id: "4d0366128f8f5e7d5adcaea7996b5581", che_id: null, vessel_call_id: null, is_complete: true}

@@ -33,6 +33,8 @@ Vessel Call, Move et Container portent ces six colonnes, jamais vides. Terminal 
 | `loaded_at` | `TIMESTAMP_NTZ` | Heure de chargement dans Snowflake, en UTC. Seul horodatage sans le suffixe `_utc` |
 | `mapping_version` | `VARCHAR` | Version des tables de correspondance utilisées |
 
+L'identifiant du run (`run_id`) n'y figure pas : les tables sont reconstruites en entier, toutes les lignes porteraient la même valeur, et elle changerait à chaque rejeu. Il sera dans le journal des publications.
+
 ## 2. Terminal
 
 Installation d'Ostrea Terminals où des conteneurs sont reçus, stockés temporairement et transférés entre le navire et la route.

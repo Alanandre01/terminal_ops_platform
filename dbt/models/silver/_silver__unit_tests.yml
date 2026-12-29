@@ -1,0 +1,17 @@
+version: 2
+
+# Fixtures décidées le 29 décembre 2026 (Sprint 2, story 6). Conteneurs et escales fictifs.
+# Seules les colonnes utiles sont données : les autres valent NULL.
+unit_tests:
+  - name: an_incomplete_move_is_not_published
+    model: silver_tic_moves
+    description: >
+      Une ligne incomplète reste dans int_moves_mapped, jamais en Silver.
+    given:
+      - input: ref('int_moves_mapped')
+        rows:
+          - {move_id: "a1", move_category: "LOAD", source_record_id: "1001", is_complete: true}
+          - {move_id: "a2", move_category: null, source_record_id: "1002", is_complete: false}
+    expect:
+      rows:
+        - {move_id: "a1", move_category: "LOAD", source_record_id: "1001"}
