@@ -1,0 +1,195 @@
+version: 2
+
+# Staging d'Alpha : une ligne par ligne reçue dans la dernière version de chaque fichier, typée et en UTC.
+# Les codes restent ceux du TOS ; les tables mapping_* s'appliquent en Silver. Un enregistrement peut donc figurer
+# dans plusieurs journées : le choix de la ligne à garder se fait en Silver.
+# Tous les tests sont en severity error :
+# - terminal absent de cfg_terminals : aucun fuseau, donc aucune heure ;
+# - identifiant répété dans un même fichier : rien ne dit quelle ligne est la bonne ;
+# - journée, version ou indicateur vide : le chemin du fichier ou une macro ne fait plus ce qui est attendu.
+# Un identifiant source vide n'est pas testé ici : la ligne part en quarantaine (ADR 003).
+models:
+  - name: stg_tos_alpha__moves
+    description: "Mouvements d'Alpha. En dev, seulement la période dev_start_date - dev_end_date (ADR 008)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [terminal_id, file_business_date, source_record_id]
+          config:
+            severity: error
+            where: "source_record_id IS NOT NULL"
+    columns:
+      - name: source_system
+        description: "Toujours TOS_ALPHA."
+      - name: terminal_id
+        description: "Terminal, lu dans le chemin du fichier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "move_id, tel que reçu."
+      - name: source_version
+        description: "Toujours vide : Alpha corrige par une nouvelle ligne. Présent pour l'union avec Beta."
+      - name: source_move_code
+        description: "Code de mouvement, tel que reçu."
+      - name: source_restow_flag
+        description: "Toujours vide : Alpha a un code de restow. Présent pour la jointure avec mapping_move_categories, commune avec Beta."
+      - name: source_move_status
+        description: "Statut, tel que reçu."
+      - name: container_number
+        description: "Numéro normalisé : majuscules, sans espace ni tiret."
+      - name: is_check_digit_valid
+        description: "Vrai si le chiffre de contrôle ISO 6346 est juste, faux sinon ou si le format est inattendu."
+      - name: iso_type_code
+        description: "Code taille-type, tel que reçu."
+      - name: gross_weight_kg
+        description: "Poids brut en kilogrammes."
+      - name: source_from_location
+        description: "Lieu de départ, tel que reçu."
+      - name: source_to_location
+        description: "Lieu d'arrivée, tel que reçu."
+      - name: source_che_code
+        description: "Engin, tel que reçu. Vide : aucun engin affecté."
+      - name: source_call_number
+        description: "Numéro d'escale, tel que reçu. Vide hors quai."
+      - name: started_at_utc
+        description: "Début en UTC. Une heure ambiguë est lue en première occurrence (ADR 002)."
+      - name: ended_at_utc
+        description: "Fin en UTC. Une heure ambiguë qui tombe avant le début est lue en heure d'hiver (ADR 002)."
+      - name: has_ambiguous_time
+        description: "Vrai si le début ou la fin tombe dans l'heure qui existe deux fois."
+        data_tests:
+          - not_null
+      - name: corrects_source_record_id
+        description: "Identifiant de la ligne que celle-ci remplace, tel que reçu."
+      - name: file_business_date
+        description: "Journée couverte par le fichier, lue dans son chemin. Ce n'est pas la business_date de l'enregistrement."
+        data_tests:
+          - not_null
+      - name: file_version
+        description: "Version du fichier, lue dans son nom. Seule la plus haute du terminal, de la journée et du flux est gardée."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier."
+      - name: received_row_count
+        description: "Toujours 1 : un identifiant répété dans un fichier d'Alpha bloque. Présent pour l'union avec Beta."
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+      - name: load_id
+        description: "Exécution du chargeur, clé de TOP_RAW.INGESTION.LOAD_LOG."
+
+  - name: stg_tos_alpha__vessel_calls
+    description: "Escales d'Alpha. En dev, seulement la période dev_start_date - dev_end_date (ADR 008)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [terminal_id, file_business_date, source_record_id]
+          config:
+            severity: error
+            where: "source_record_id IS NOT NULL"
+    columns:
+      - name: source_system
+        description: "Toujours TOS_ALPHA."
+      - name: terminal_id
+        description: "Terminal, lu dans le chemin du fichier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "call_no, tel que reçu."
+      - name: source_version
+        description: "Toujours vide : Alpha corrige par une nouvelle ligne. Présent pour l'union avec Beta."
+      - name: imo_number
+        description: "Numéro IMO, tel que reçu."
+      - name: vessel_name
+        description: "Nom du navire, tel que reçu."
+      - name: voyage_number
+        description: "Numéro de voyage, tel que reçu."
+      - name: eta_port_utc
+        description: "Arrivée prévue au port, en UTC. Une heure ambiguë est toujours lue en première occurrence."
+      - name: ata_port_utc
+        description: "Arrivée réelle au port, en UTC. Une heure ambiguë est lue en première occurrence."
+      - name: berthed_at_utc
+        description: "Accostage en UTC. Une heure ambiguë qui tombe avant l'arrivée est lue en heure d'hiver (ADR 002)."
+      - name: departed_at_utc
+        description: "Départ en UTC. Une heure ambiguë qui tombe avant l'accostage est lue en heure d'hiver (ADR 002)."
+      - name: has_ambiguous_time
+        description: "Vrai si une des quatre heures tombe dans l'heure qui existe deux fois."
+        data_tests:
+          - not_null
+      - name: file_business_date
+        description: "Journée couverte par le fichier, lue dans son chemin. Ce n'est pas la business_date de l'enregistrement."
+        data_tests:
+          - not_null
+      - name: file_version
+        description: "Version du fichier, lue dans son nom. Seule la plus haute du terminal, de la journée et du flux est gardée."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier."
+      - name: received_row_count
+        description: "Toujours 1 : un identifiant répété dans un fichier d'Alpha bloque. Présent pour l'union avec Beta."
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+      - name: load_id
+        description: "Exécution du chargeur, clé de TOP_RAW.INGESTION.LOAD_LOG."
+
+  - name: stg_tos_alpha__initial_stock
+    description: >
+      Stock initial d'Alpha, au 1er octobre 2026 à 0 h. Lu en entier même en dev : filtré, il serait toujours vide
+      (ADR 008). weight_kg et in_yard_since ne sont pas repris (docs/mapping/field_mapping.csv).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [terminal_id, file_business_date, source_record_id]
+          config:
+            severity: error
+            where: "source_record_id IS NOT NULL"
+    columns:
+      - name: source_system
+        description: "Toujours TOS_ALPHA."
+      - name: terminal_id
+        description: "Terminal, lu dans le chemin du fichier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "container_no, tel que reçu."
+      - name: container_number
+        description: "Numéro normalisé : majuscules, sans espace ni tiret."
+      - name: is_check_digit_valid
+        description: "Vrai si le chiffre de contrôle ISO 6346 est juste, faux sinon ou si le format est inattendu."
+      - name: iso_type_code
+        description: "Code taille-type, tel que reçu."
+      - name: file_business_date
+        description: "Journée couverte par le fichier, lue dans son chemin. Ce n'est pas la business_date de l'enregistrement."
+        data_tests:
+          - not_null
+      - name: file_version
+        description: "Version du fichier, lue dans son nom. Seule la plus haute du terminal, de la journée et du flux est gardée."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier."
+      - name: received_row_count
+        description: "Toujours 1 : un identifiant répété dans un fichier d'Alpha bloque. Présent pour l'union avec Beta."
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+      - name: load_id
+        description: "Exécution du chargeur, clé de TOP_RAW.INGESTION.LOAD_LOG."

@@ -1,0 +1,137 @@
+version: 2
+
+# Tables de correspondance des codes (préfixe mapping_). Règles et montée de version : docs/mapping/README.md.
+# Tous les tests sont en severity error : un doublon multiplierait des mouvements dans la jointure,
+# une valeur hors liste publierait une catégorie inconnue, et deux versions rendraient mapping_version faux en Silver.
+seeds:
+  - name: mapping_move_categories
+    description: >
+      Code de mouvement d'un TOS vers move_category (docs/semantic_dictionary.md, section 4). Beta n'a pas de
+      code de restow : la catégorie dépend aussi de restow_flag. Une combinaison absente du seed, comme SH avec
+      restow à true, n'a volontairement pas de correspondance.
+    config:
+      # Codes en texte : jamais de typage automatique.
+      column_types:
+        source_system: varchar
+        source_code: varchar
+        restow_flag: boolean
+        move_category: varchar
+        mapping_version: varchar
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_system, source_code, restow_flag]
+          config:
+            severity: error
+      # Un indicateur vide pour Beta, ou rempli pour Alpha, ne serait jamais retrouvé par la jointure.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(restow_flag IS NOT NULL) = (source_system = 'TOS_BETA')"
+          config:
+            severity: error
+    columns:
+      - name: source_system
+        description: "TOS qui envoie le code."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [TOS_ALPHA, TOS_BETA]
+      - name: source_code
+        description: "Code tel que reçu. La comparaison est exacte : casse et espaces comptent."
+        data_tests:
+          - not_null
+      - name: restow_flag
+        description: "Champ restow de Beta. Vide pour Alpha, qui a un code de restow : joindre avec IS NOT DISTINCT FROM."
+      - name: move_category
+        description: "Catégorie canonique du mouvement."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [LOAD, DISCHARGE, RESTOW, YARD_MOVE, RECEIVAL, DELIVERY]
+      - name: mapping_version
+        description: "Version commune aux trois seeds mapping_*, reprise dans la Silver."
+        data_tests:
+          - not_null
+
+  - name: mapping_move_statuses
+    description: >
+      Statut de mouvement d'un TOS vers move_status (docs/semantic_dictionary.md, section 4).
+    config:
+      # Codes en texte : jamais de typage automatique.
+      column_types:
+        source_system: varchar
+        source_code: varchar
+        move_status: varchar
+        mapping_version: varchar
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_system, source_code]
+          config:
+            severity: error
+    columns:
+      - name: source_system
+        description: "TOS qui envoie le code."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [TOS_ALPHA, TOS_BETA]
+      - name: source_code
+        description: "Code tel que reçu. La comparaison est exacte : casse et espaces comptent."
+        data_tests:
+          - not_null
+      - name: move_status
+        description: "Statut canonique du mouvement."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [PLANNED, IN_PROGRESS, COMPLETED, CANCELLED]
+      - name: mapping_version
+        description: "Version commune aux trois seeds mapping_*, reprise dans la Silver."
+        data_tests:
+          - not_null
+
+  - name: mapping_locations
+    description: >
+      Lieu d'un TOS vers le lieu canonique, utilisé pour from_location et to_location
+      (docs/semantic_dictionary.md, section 4).
+    config:
+      # Codes en texte : jamais de typage automatique.
+      column_types:
+        source_system: varchar
+        source_code: varchar
+        location: varchar
+        mapping_version: varchar
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_system, source_code]
+          config:
+            severity: error
+    columns:
+      - name: source_system
+        description: "TOS qui envoie le code."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [TOS_ALPHA, TOS_BETA]
+      - name: source_code
+        description: "Code tel que reçu. La comparaison est exacte : casse et espaces comptent."
+        data_tests:
+          - not_null
+      - name: location
+        description: "Lieu canonique."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [VESSEL, YARD, GATE]
+      - name: mapping_version
+        description: "Version commune aux trois seeds mapping_*, reprise dans la Silver."
+        data_tests:
+          - not_null

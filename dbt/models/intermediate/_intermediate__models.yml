@@ -1,0 +1,103 @@
+version: 2
+
+# Passage au canonique, en vues : rien n'est stocké avant la Silver.
+# Tous les tests sont en severity error : un choix de ligne faux publierait une valeur périmée ou perdrait un enregistrement.
+models:
+  - name: int_moves_unioned
+    description: >
+      Mouvements de tous les TOS intégrés, avec les colonnes du staging. Seuls les terminaux à is_active = true dans
+      cfg_terminals passent : c'est le seul endroit où ce réglage s'applique.
+
+  - name: int_moves_versioned
+    description: >
+      Mêmes lignes que int_moves_unioned. is_current désigne la ligne gardée de chaque mouvement : journée couverte la plus
+      récente, puis version de fichier, puis version Beta. Une ligne sans identifiant source reste seule dans son groupe.
+    columns:
+      - name: is_current
+        description: "Vrai pour la ligne gardée du mouvement."
+        data_tests:
+          - not_null
+      - name: superseded_reason
+        description: "Pourquoi la ligne est écartée. Vide pour la ligne gardée."
+      - name: kept_source_file
+        description: "Fichier de la ligne gardée du même mouvement."
+      - name: kept_source_row_number
+        description: "Numéro de ligne, dans ce fichier, de la ligne gardée."
+
+  - name: int_moves_superseded
+    description: >
+      Lignes écartées, telles que lues au staging, avec le motif et la position de la ligne gardée. La plupart sont des
+      mouvements planifiés renvoyés le lendemain, pas des corrections. Une version de fichier remplacée par un rectificatif
+      n'y figure pas : elle est écartée au staging et reste dans TOP_RAW.
+    columns:
+      - name: move_id
+        description: "Clé du mouvement dans silver_tic_moves (ADR 003)."
+      - name: superseded_reason
+        description: "NEWER_BUSINESS_DATE : ligne plus récente dans le fichier d'une autre journée. NEWER_SOURCE_VERSION : version Beta plus haute dans le même fichier. Vide : égalité ou motif inattendu, donc une erreur."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [NEWER_BUSINESS_DATE, NEWER_SOURCE_VERSION]
+
+  - name: int_moves_mapped
+    description: >
+      Ligne gardée de chaque mouvement, avec les champs canoniques et les valeurs reçues du TOS. Les codes sont comparés
+      exactement (docs/mapping/README.md). Une ligne incomplète n'entre pas dans la Silver.
+    columns:
+      - name: rejection_reasons
+        description: "Motifs de rejet, séparés par une virgule (docs/mapping/README.md, section 4). Vide : ligne complète."
+      - name: is_complete
+        description: "Vrai si la ligne n'a aucun motif de rejet. Vraie : silver_tic_moves. Fausse : quarantine_moves."
+        data_tests:
+          - not_null
+      - name: mapping_version
+        description: "Version des tables mapping_*, remplie même quand un code n'a pas de correspondance."
+        data_tests:
+          - not_null
+
+  - name: int_vessel_calls_unioned
+    description: >
+      Escales de tous les TOS intégrés, avec les colonnes du staging, pour les terminaux à is_active = true.
+
+  - name: int_vessel_calls_versioned
+    description: >
+      Mêmes lignes que int_vessel_calls_unioned. is_current désigne la ligne gardée de chaque escale, avec le même ordre que
+      les mouvements.
+    columns:
+      - name: is_current
+        description: "Vrai pour la ligne gardée de l'escale."
+        data_tests:
+          - not_null
+      - name: superseded_reason
+        description: "Pourquoi la ligne est écartée. Vide pour la ligne gardée."
+      - name: kept_source_file
+        description: "Fichier de la ligne gardée de la même escale."
+      - name: kept_source_row_number
+        description: "Numéro de ligne, dans ce fichier, de la ligne gardée."
+
+  - name: int_vessel_calls_superseded
+    description: >
+      Lignes d'escales écartées, telles que lues au staging, avec le motif et la position de la ligne gardée.
+    columns:
+      - name: vessel_call_id
+        description: "Clé de l'escale dans silver_vessel_calls (ADR 003)."
+      - name: superseded_reason
+        description: "Mêmes valeurs que dans int_moves_superseded."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [NEWER_BUSINESS_DATE, NEWER_SOURCE_VERSION]
+
+  - name: int_container_sightings
+    description: >
+      Mentions des conteneurs : mouvements publiés et non annulés, et stock initial des terminaux actifs. Un conteneur a une
+      ligne par mention ; silver_containers en garde une.
+    columns:
+      - name: is_move
+        description: "Vrai pour un mouvement, faux pour une ligne de stock initial."
+        data_tests:
+          - not_null
+      - name: seen_at_utc
+        description: "Fin du mouvement, sinon son début. Vide pour un mouvement planifié et pour le stock."

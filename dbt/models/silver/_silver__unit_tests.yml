@@ -1,0 +1,110 @@
+version: 2
+
+# Fixtures décidées le 29 décembre 2026 (Sprint 2, stories 6 à 8). Conteneurs et escales fictifs.
+# Seules les colonnes utiles sont données : les autres valent NULL.
+unit_tests:
+  - name: a_new_code_is_not_published
+    model: silver_tic_moves
+    description: >
+      TRSH n'a pas de correspondance. Mêmes entrées que a_new_code_goes_to_quarantine : chaque ligne sort d'un seul côté.
+    given:
+      - input: ref('int_moves_mapped')
+        rows:
+          - {move_id: "a1", move_category: "LOAD", source_move_code: "LOAD", source_record_id: "1001", rejection_reasons: null, is_complete: true}
+          - {move_id: "a2", move_category: null, source_move_code: "TRSH", source_record_id: "1002", rejection_reasons: "UNMAPPED_MOVE_CATEGORY", is_complete: false}
+    expect:
+      rows:
+        - {move_id: "a1", move_category: "LOAD", source_record_id: "1001"}
+
+  - name: a_new_code_goes_to_quarantine
+    model: quarantine_moves
+    description: >
+      Le code reçu et le motif accompagnent la ligne.
+    given:
+      - input: ref('int_moves_mapped')
+        rows:
+          - {move_id: "a1", move_category: "LOAD", source_move_code: "LOAD", source_record_id: "1001", rejection_reasons: null, is_complete: true}
+          - {move_id: "a2", move_category: null, source_move_code: "TRSH", source_record_id: "1002", rejection_reasons: "UNMAPPED_MOVE_CATEGORY", is_complete: false}
+    expect:
+      rows:
+        - {move_id: "a2", source_move_code: "TRSH", source_record_id: "1002", rejection_reasons: "UNMAPPED_MOVE_CATEGORY"}
+
+  - name: vessel_call_business_date_is_the_paris_date_of_the_departure
+    model: silver_vessel_calls
+    description: >
+      Les lignes 1 et 2 sont les deux versions d'un départ corrigé : 40 minutes de plus changent la journée (ADR 002). Une
+      ligne écartée n'est pas publiée.
+    given:
+      - input: ref('int_vessel_calls_versioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1", departed_at_utc: "2026-10-20 21:30:00", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "2", departed_at_utc: "2026-10-20 22:10:00", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "3", departed_at_utc: "2026-10-25 23:00:00", is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "4", departed_at_utc: null, is_current: true}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "5", is_current: false}
+      - input: ref('mapping_move_categories')
+        rows:
+          - {mapping_version: "v1"}
+    expect:
+      rows:
+        - {source_record_id: "1", business_date: "2026-10-20", mapping_version: "v1"}
+        - {source_record_id: "2", business_date: "2026-10-21", mapping_version: "v1"}
+        - {source_record_id: "3", business_date: "2026-10-26", mapping_version: "v1"}
+        - {source_record_id: "4", business_date: null, mapping_version: "v1"}
+
+  - name: a_container_is_described_by_its_latest_sighting
+    model: silver_containers
+    description: >
+      Dans l'ordre : stock seul, stock et mouvement le même jour, deux fins le même jour, planifié sans heure le même jour,
+      planifié un jour plus récent, deux codes taille-type, chiffre de contrôle faux. L'identifiant le plus grand perd toujours :
+      il ne départage que des lignes à égalité.
+    given:
+      - input: ref('int_container_sightings')
+        rows:
+          - {container_number: "OSTU1234563", source_record_id: "OSTU 123456-3", terminal_id: "T3", source_system: "TOS_BETA", file_business_date: "2026-10-01", is_move: false, seen_at_utc: null, iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000002", source_record_id: "OSTU0000002", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-01", is_move: false, seen_at_utc: null, iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000002", source_record_id: "21", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-01", is_move: true, seen_at_utc: "2026-10-01 05:00:00", iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000003", source_record_id: "32", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: "2026-10-24 08:00:00", iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000003", source_record_id: "31", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: "2026-10-24 15:00:00", iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000004", source_record_id: "41", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: "2026-10-24 08:00:00", iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000004", source_record_id: "42", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: null, iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000005", source_record_id: "52", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: "2026-10-24 08:00:00", iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000005", source_record_id: "51", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-25", is_move: true, seen_at_utc: null, iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000006", source_record_id: "62", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: "2026-10-24 08:00:00", iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000006", source_record_id: "61", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-25", is_move: true, seen_at_utc: "2026-10-25 08:00:00", iso_type_code: "45G1", is_check_digit_valid: true}
+          - {container_number: "OSTU1234564", source_record_id: "71", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: null, iso_type_code: "22G1", is_check_digit_valid: false}
+      - input: ref('ref_iso_size_type')
+      - input: ref('mapping_move_categories')
+        rows:
+          - {mapping_version: "v1"}
+    expect:
+      rows:
+        - {container_number: "OSTU1234563", source_record_id: "OSTU 123456-3", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000002", source_record_id: "21", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000003", source_record_id: "31", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000004", source_record_id: "41", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000005", source_record_id: "51", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000006", source_record_id: "61", iso_type_code: "45G1", length_ft: 40, teu: "2.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU1234564", source_record_id: "71", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: false}
+
+  - name: size_and_teu_come_from_the_reference
+    model: silver_containers
+    description: >
+      99X9 n'est pas dans ref_iso_size_type : longueur et TEU restent vides, le conteneur est gardé et le test de relation bloque.
+    given:
+      - input: ref('int_container_sightings')
+        rows:
+          - {container_number: "OSTU0000001", source_record_id: "1", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: null, iso_type_code: "22G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000002", source_record_id: "2", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: null, iso_type_code: "42G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000003", source_record_id: "3", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: null, iso_type_code: "L5G1", is_check_digit_valid: true}
+          - {container_number: "OSTU0000004", source_record_id: "4", terminal_id: "T1", source_system: "TOS_ALPHA", file_business_date: "2026-10-24", is_move: true, seen_at_utc: null, iso_type_code: "99X9", is_check_digit_valid: true}
+      - input: ref('ref_iso_size_type')
+      - input: ref('mapping_move_categories')
+        rows:
+          - {mapping_version: "v1"}
+    expect:
+      rows:
+        - {container_number: "OSTU0000001", source_record_id: "1", iso_type_code: "22G1", length_ft: 20, teu: "1.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000002", source_record_id: "2", iso_type_code: "42G1", length_ft: 40, teu: "2.00", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000003", source_record_id: "3", iso_type_code: "L5G1", length_ft: 45, teu: "2.25", owner_prefix: "OSTU", is_check_digit_valid: true}
+        - {container_number: "OSTU0000004", source_record_id: "4", iso_type_code: "99X9", length_ft: null, teu: null, owner_prefix: "OSTU", is_check_digit_valid: true}

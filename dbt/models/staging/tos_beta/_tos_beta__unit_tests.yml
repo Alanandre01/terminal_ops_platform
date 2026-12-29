@@ -1,0 +1,378 @@
+version: 2
+
+# Fixtures décidées le 29 décembre 2026 (Sprint 2, story 5). Conteneurs et escales fictifs.
+# Entrées en format sql : RECORD est un VARIANT, qu'une fixture en dictionnaire ne sait pas construire.
+# Seuls les champs utiles du JSON sont donnés : les autres sont absents, donc NULL.
+unit_tests:
+  - name: exact_duplicates_are_removed_and_counted
+    model: stg_tos_beta__moves
+    description: >
+      La ligne 3 est la copie exacte de la ligne 1 : retirée et comptée. Deux versions d'un mouvement restent toutes les deux.
+      Les lignes 6 et 7 ont la même version et un contenu différent : gardées, le test d'unicité bloquerait. La même ligne dans
+      le fichier du lendemain n'est pas une copie.
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000100001", "version": 1, "status": "PLN", "equipment": null}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 1),
+            ('{"event_id": "000100002", "version": 1, "status": "CMP", "equipment": "SC-01"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 2),
+            ('{"event_id": "000100001", "version": 1, "status": "PLN", "equipment": null}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 3),
+            ('{"event_id": "000100003", "version": 1, "status": "CMP", "completed_at": "2026-10-25T10:05:00Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 4),
+            ('{"event_id": "000100003", "version": 2, "status": "CMP", "completed_at": "2026-10-25T10:12:00Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 5),
+            ('{"event_id": "000100004", "version": 1, "status": "CMP", "equipment": "STS-1"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 6),
+            ('{"event_id": "000100004", "version": 1, "status": "CMP", "equipment": "STS-2"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 7),
+            ('{"event_id": "000100001", "version": 1, "status": "PLN", "equipment": null}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_record_id: "000100001", source_version: 1, file_business_date: "2026-10-25", source_row_number: 1, received_row_count: 2, ended_at_utc: null, source_che_code: null}
+        - {source_record_id: "000100002", source_version: 1, file_business_date: "2026-10-25", source_row_number: 2, received_row_count: 1, ended_at_utc: null, source_che_code: "SC-01"}
+        - {source_record_id: "000100003", source_version: 1, file_business_date: "2026-10-25", source_row_number: 4, received_row_count: 1, ended_at_utc: "2026-10-25 10:05:00", source_che_code: null}
+        - {source_record_id: "000100003", source_version: 2, file_business_date: "2026-10-25", source_row_number: 5, received_row_count: 1, ended_at_utc: "2026-10-25 10:12:00", source_che_code: null}
+        - {source_record_id: "000100004", source_version: 1, file_business_date: "2026-10-25", source_row_number: 6, received_row_count: 1, ended_at_utc: null, source_che_code: "STS-1"}
+        - {source_record_id: "000100004", source_version: 1, file_business_date: "2026-10-25", source_row_number: 7, received_row_count: 1, ended_at_utc: null, source_che_code: "STS-2"}
+        - {source_record_id: "000100001", source_version: 1, file_business_date: "2026-10-26", source_row_number: 1, received_row_count: 1, ended_at_utc: null, source_che_code: null}
+
+  - name: move_identifiers_keep_their_leading_zeros
+    model: stg_tos_beta__moves
+    description: >
+      event_id reste du texte : converti en nombre, il changerait la clé de la Silver (ADR 003).
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000100001", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 1),
+            ('{"event_id": "000000042", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 2)
+    expect:
+      rows:
+        - {source_record_id: "000100001"}
+        - {source_record_id: "000000042"}
+
+  - name: voyage_numbers_keep_their_leading_zeros
+    model: stg_tos_beta__vessel_calls
+    description: >
+      Un numéro de voyage fait seulement de chiffres reste du texte.
+    given:
+      - input: source('tos_beta', 'vessel_calls')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"visit_id": "VC-000412", "version": 1, "vessel": {"imo": "1234567", "voyage": "042N"}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_vessel_calls_20261025_v01.jsonl', 1),
+            ('{"visit_id": "VC-000413", "version": 1, "vessel": {"imo": "1234567", "voyage": "007"}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_vessel_calls_20261025_v01.jsonl', 2)
+    expect:
+      rows:
+        - {source_record_id: "VC-000412", imo_number: "1234567", voyage_number: "042N"}
+        - {source_record_id: "VC-000413", imo_number: "1234567", voyage_number: "007"}
+
+  - name: move_times_are_not_converted_again
+    model: stg_tos_beta__moves
+    description: >
+      Heure d'été, changement d'heure, heure d'hiver avec passage de minuit : les heures UTC ressortent telles quelles. Une
+      heure sans suffixe Z donne NULL au lieu de perdre son offset ; assert_stg_tos_beta_values_are_typed bloque alors.
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000000001", "version": 1, "started_at": "2026-10-05T08:12:44Z", "completed_at": "2026-10-05T08:14:31Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 1),
+            ('{"event_id": "000000002", "version": 1, "started_at": "2026-10-25T00:50:00Z", "completed_at": "2026-10-25T01:05:00Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 2),
+            ('{"event_id": "000000003", "version": 1, "started_at": "2026-10-26T23:58:00Z", "completed_at": "2026-10-27T00:03:00Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 3),
+            ('{"event_id": "000000004", "version": 1, "started_at": null, "completed_at": null}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 4),
+            ('{"event_id": "000000005", "version": 1, "started_at": "2026-10-25T02:30:00+02:00", "completed_at": null}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 5)
+    expect:
+      rows:
+        - {source_record_id: "000000001", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", has_ambiguous_time: false}
+        - {source_record_id: "000000002", started_at_utc: "2026-10-25 00:50:00", ended_at_utc: "2026-10-25 01:05:00", has_ambiguous_time: false}
+        - {source_record_id: "000000003", started_at_utc: "2026-10-26 23:58:00", ended_at_utc: "2026-10-27 00:03:00", has_ambiguous_time: false}
+        - {source_record_id: "000000004", started_at_utc: null, ended_at_utc: null, has_ambiguous_time: false}
+        - {source_record_id: "000000005", started_at_utc: null, ended_at_utc: null, has_ambiguous_time: false}
+
+  - name: vessel_call_times_are_not_converted_again
+    model: stg_tos_beta__vessel_calls
+    description: >
+      Quatre heures UTC autour du changement d'heure, puis une escale seulement annoncée.
+    given:
+      - input: source('tos_beta', 'vessel_calls')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"visit_id": "VC-000001", "version": 1, "eta": "2026-10-25T00:10:00Z", "ata": "2026-10-25T00:50:00Z", "berthed_at": "2026-10-25T01:30:00Z", "departed_at": "2026-10-25T02:40:00Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_vessel_calls_20261025_v01.jsonl', 1),
+            ('{"visit_id": "VC-000002", "version": 1, "eta": "2026-10-26T08:00:00Z", "ata": null, "berthed_at": null, "departed_at": null}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_vessel_calls_20261025_v01.jsonl', 2)
+    expect:
+      rows:
+        - {source_record_id: "VC-000001", eta_port_utc: "2026-10-25 00:10:00", ata_port_utc: "2026-10-25 00:50:00", berthed_at_utc: "2026-10-25 01:30:00", departed_at_utc: "2026-10-25 02:40:00", has_ambiguous_time: false}
+        - {source_record_id: "VC-000002", eta_port_utc: "2026-10-26 08:00:00", ata_port_utc: null, berthed_at_utc: null, departed_at_utc: null, has_ambiguous_time: false}
+
+  - name: weights_in_tonnes_become_kilograms
+    model: stg_tos_beta__moves
+    description: >
+      Détecte une mauvaise unité ou un arrondi avant la multiplication. Ne distingue pas un calcul en FLOAT : avec trois
+      décimales, l'arrondi final donne le même résultat.
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000000001", "version": 1, "container": {"weight_t": 24.180}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 1),
+            ('{"event_id": "000000002", "version": 1, "container": {"weight_t": 29.859}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 2),
+            ('{"event_id": "000000003", "version": 1, "container": {"weight_t": 2}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 3),
+            ('{"event_id": "000000004", "version": 1, "container": {"weight_t": 8.005}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 4),
+            ('{"event_id": "000000005", "version": 1, "container": {"weight_t": null}}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 5)
+    expect:
+      rows:
+        - {source_record_id: "000000001", gross_weight_kg: "24180.00"}
+        - {source_record_id: "000000002", gross_weight_kg: "29859.00"}
+        - {source_record_id: "000000003", gross_weight_kg: "2000.00"}
+        - {source_record_id: "000000004", gross_weight_kg: "8005.00"}
+        - {source_record_id: "000000005", gross_weight_kg: null}
+
+  - name: only_the_latest_beta_file_version_is_read
+    model: stg_tos_beta__moves
+    description: >
+      La v02 du 26 octobre remplace la v01 : le mouvement 000100002 disparaît. Les deux versions du mouvement 000100001
+      présentes dans la v02 restent.
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000100001", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl', 1),
+            ('{"event_id": "000100002", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl', 2),
+            ('{"event_id": "000100001", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v02.jsonl', 1),
+            ('{"event_id": "000100001", "version": 2}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v02.jsonl', 2)
+    expect:
+      rows:
+        - {source_record_id: "000100001", source_version: 1, file_business_date: "2026-10-26", file_version: 2}
+        - {source_record_id: "000100001", source_version: 2, file_business_date: "2026-10-26", file_version: 2}
+
+  - name: absent_values_become_null
+    model: stg_tos_beta__moves
+    description: >
+      null, chaîne vide et clé absente donnent NULL. Un code entouré d'espaces reste tel que reçu : il partira en
+      quarantaine.
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000000001", "version": 1, "type": " LD", "equipment": null}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 1),
+            ('{"event_id": "000000002", "version": 1, "type": "LD", "equipment": ""}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 2),
+            ('{"event_id": "000000003", "version": 1, "type": "LD"}', 'landing/tos=beta/terminal=T3/date=2026-10-25/T3_moves_20261025_v01.jsonl', 3)
+    expect:
+      rows:
+        - {source_record_id: "000000001", source_move_code: " LD", source_che_code: null}
+        - {source_record_id: "000000002", source_move_code: "LD", source_che_code: null}
+        - {source_record_id: "000000003", source_move_code: "LD", source_che_code: null}
+
+  - name: beta_container_number_is_normalized_and_checked
+    model: stg_tos_beta__initial_stock
+    description: >
+      Numéro écrit avec une espace et un tiret : normalisé, puis contrôlé.
+    given:
+      - input: source('tos_beta', 'initial_stock')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"container": {"number": "OSTU 123456-3", "iso": "22G1"}}', 'landing/tos=beta/terminal=T3/date=2026-10-01/T3_initial_stock_20261001_v01.jsonl', 1),
+            ('{"container": {"number": "OSTU 123456-4", "iso": "22G1"}}', 'landing/tos=beta/terminal=T3/date=2026-10-01/T3_initial_stock_20261001_v01.jsonl', 2)
+    expect:
+      rows:
+        - {source_record_id: "OSTU 123456-3", container_number: "OSTU1234563", is_check_digit_valid: true}
+        - {source_record_id: "OSTU 123456-4", container_number: "OSTU1234564", is_check_digit_valid: false}
+
+  - name: beta_moves_are_limited_to_three_days_in_dev
+    model: stg_tos_beta__moves
+    description: >
+      En dev, seules les journées du 24 au 26 octobre sont lues (ADR 008).
+    overrides:
+      macros:
+        is_dev_target: true
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "1", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-01/T3_moves_20261001_v01.jsonl', 1),
+            ('{"event_id": "2", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-23/T3_moves_20261023_v01.jsonl', 1),
+            ('{"event_id": "3", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-24/T3_moves_20261024_v01.jsonl', 1),
+            ('{"event_id": "4", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl', 1),
+            ('{"event_id": "5", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-27/T3_moves_20261027_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_record_id: "3", file_business_date: "2026-10-24"}
+        - {source_record_id: "4", file_business_date: "2026-10-26"}
+
+  - name: beta_moves_are_not_filtered_outside_dev
+    model: stg_tos_beta__moves
+    description: >
+      Hors dev, donc en prod, toutes les journées sont lues (ADR 008).
+    overrides:
+      macros:
+        is_dev_target: false
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "1", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-01/T3_moves_20261001_v01.jsonl', 1),
+            ('{"event_id": "2", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-23/T3_moves_20261023_v01.jsonl', 1),
+            ('{"event_id": "3", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-24/T3_moves_20261024_v01.jsonl', 1),
+            ('{"event_id": "4", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_moves_20261026_v01.jsonl', 1),
+            ('{"event_id": "5", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-27/T3_moves_20261027_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_record_id: "1", file_business_date: "2026-10-01"}
+        - {source_record_id: "2", file_business_date: "2026-10-23"}
+        - {source_record_id: "3", file_business_date: "2026-10-24"}
+        - {source_record_id: "4", file_business_date: "2026-10-26"}
+        - {source_record_id: "5", file_business_date: "2026-10-27"}
+
+  - name: beta_vessel_calls_are_limited_to_three_days_in_dev
+    model: stg_tos_beta__vessel_calls
+    description: >
+      En dev, seules les journées du 24 au 26 octobre sont lues (ADR 008).
+    overrides:
+      macros:
+        is_dev_target: true
+    given:
+      - input: source('tos_beta', 'vessel_calls')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"visit_id": "1", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-01/T3_vessel_calls_20261001_v01.jsonl', 1),
+            ('{"visit_id": "2", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-23/T3_vessel_calls_20261023_v01.jsonl', 1),
+            ('{"visit_id": "3", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-24/T3_vessel_calls_20261024_v01.jsonl', 1),
+            ('{"visit_id": "4", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_vessel_calls_20261026_v01.jsonl', 1),
+            ('{"visit_id": "5", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-27/T3_vessel_calls_20261027_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_record_id: "3", file_business_date: "2026-10-24"}
+        - {source_record_id: "4", file_business_date: "2026-10-26"}
+
+  - name: beta_vessel_calls_are_not_filtered_outside_dev
+    model: stg_tos_beta__vessel_calls
+    description: >
+      Hors dev, donc en prod, toutes les journées sont lues (ADR 008).
+    overrides:
+      macros:
+        is_dev_target: false
+    given:
+      - input: source('tos_beta', 'vessel_calls')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"visit_id": "1", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-01/T3_vessel_calls_20261001_v01.jsonl', 1),
+            ('{"visit_id": "2", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-23/T3_vessel_calls_20261023_v01.jsonl', 1),
+            ('{"visit_id": "3", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-24/T3_vessel_calls_20261024_v01.jsonl', 1),
+            ('{"visit_id": "4", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-26/T3_vessel_calls_20261026_v01.jsonl', 1),
+            ('{"visit_id": "5", "version": 1}', 'landing/tos=beta/terminal=T3/date=2026-10-27/T3_vessel_calls_20261027_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_record_id: "1", file_business_date: "2026-10-01"}
+        - {source_record_id: "2", file_business_date: "2026-10-23"}
+        - {source_record_id: "3", file_business_date: "2026-10-24"}
+        - {source_record_id: "4", file_business_date: "2026-10-26"}
+        - {source_record_id: "5", file_business_date: "2026-10-27"}
+
+  - name: beta_move_shared_with_alpha
+    model: stg_tos_beta__moves
+    description: >
+      Le même mouvement que alpha_move_shared_with_beta, au format de Beta. La sortie est l'entrée de
+      the_same_move_is_identical_whatever_the_tos (Sprint 2, story 6).
+    overrides:
+      macros:
+        is_dev_target: false
+    given:
+      - input: source('tos_beta', 'moves')
+        format: sql
+        rows: |
+          SELECT
+            PARSE_JSON(column1) AS record,
+            column2 AS source_file,
+            column3 AS source_row_number,
+            NULL::TIMESTAMP_TZ AS loaded_at,
+            NULL::VARCHAR AS load_id
+          FROM VALUES
+            ('{"event_id": "000107490", "version": 1, "type": "LD", "restow": false, "status": "CMP", "container": {"number": "OSTU 123456-3", "iso": "45G1", "weight_t": 24.180}, "route": {"from": "YRD", "to": "VSL"}, "equipment": "STS-1", "visit_id": "VC-000412", "started_at": "2026-10-05T08:12:44Z", "completed_at": "2026-10-05T08:14:31Z"}', 'landing/tos=beta/terminal=T3/date=2026-10-05/T3_moves_20261005_v01.jsonl', 1)
+    expect:
+      rows:
+        - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "000107490", source_move_code: "LD", source_restow_flag: false, source_move_status: "CMP", container_number: "OSTU1234563", is_check_digit_valid: true, iso_type_code: "45G1", gross_weight_kg: "24180.00", source_from_location: "YRD", source_to_location: "VSL", source_che_code: "STS-1", source_call_number: "VC-000412", started_at_utc: "2026-10-05 08:12:44", ended_at_utc: "2026-10-05 08:14:31", has_ambiguous_time: false, corrects_source_record_id: null}

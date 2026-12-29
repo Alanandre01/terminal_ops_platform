@@ -13,6 +13,8 @@ COMMENT = 'Manifestes des dépôts chargés';
 
 -- Une ligne par fichier listé et par tentative. LOADED et REFUSED sont définitifs : le chargeur ne
 -- reprend plus ce manifeste. FAILED (échec de la plateforme) est retenté au run suivant.
+-- RELOADED et RELOAD_FAILED tracent les rechargements explicites. Un dépôt est en place dès qu'il a une
+-- ligne LOADED ou RELOADED : un RELOAD_FAILED suit un ROLLBACK et ne retire rien.
 CREATE TABLE IF NOT EXISTS TOP_RAW.INGESTION.LOAD_LOG (
     LOAD_ID           VARCHAR(36)   NOT NULL COMMENT 'Exécution du chargeur (un run simulé)',
     RUN_BUSINESS_DATE DATE          NOT NULL COMMENT 'Journée D du run ; le run simulé a lieu à D+1, 4 h, heure de Paris',

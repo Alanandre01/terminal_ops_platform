@@ -9,6 +9,9 @@ Exemples (depuis la racine du repo, venv activé, `.env` du poste avec TOP_SERVI
 
     python -m ingestion.load_raw --run-date 2026-10-05 --dry-run
     python -m ingestion.load_raw --from 2026-10-01 --to 2026-10-30
+
+`--reload MANIFESTE --reason "..."` recharge un dépôt déjà chargé ou en échec technique : ses lignes
+sont supprimées puis rechargées dans une même transaction. Avec `--dry-run`, contrôle S3 seul.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from ingestion.loader import settings as settings_module
+from ingestion.loader import reload as reload_module
 from ingestion.loader import sql, warehouse
 from ingestion.loader.journal import LogRow
 from ingestion.loader.landing import Landing
@@ -27,11 +31,13 @@ from ingestion.loader.schedule import run_cutoff_utc
 
 
 class SnowflakeSink:
-    def __init__(self, conn, load_id: str, loaded_at: datetime, business_date: date):
+    def __init__(self, conn, load_id: str, loaded_at: datetime, business_date: date, reload_reason: str | None = None):
         self.conn, self.load_id, self.loaded_at, self.business_date = conn, load_id, loaded_at, business_date
+        self.reload_reason = reload_reason
 
     def load(self, deposit, checks) -> list[LogRow]:
-        return warehouse.load_deposit(self.conn, deposit, checks, self.load_id, self.loaded_at, self.business_date)
+        return warehouse.load_deposit(self.conn, deposit, checks, self.load_id, self.loaded_at, self.business_date,
+                                      self.reload_reason)
 
     def log(self, ref, deposited_at, rows) -> None:
         warehouse.write_log(self.conn, self.load_id, self.business_date, ref, deposited_at, rows)
@@ -46,6 +52,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--run-date", type=date.fromisoformat, help="journée D à traiter (run à D+1, 4 h, Paris)")
     group.add_argument("--from", dest="date_from", type=date.fromisoformat, help="première journée d'une série")
+    group.add_argument("--reload", metavar="MANIFESTE",
+                       help="recharge un seul dépôt : chemin de son manifeste, relatif à landing/ (demande --reason)")
+    parser.add_argument("--reason", help="motif du rechargement, écrit dans LOAD_LOG (avec --reload)")
     parser.add_argument("--to", dest="date_to", type=date.fromisoformat, help="dernière journée de la série (avec --from)")
     parser.add_argument("--dry-run", action="store_true", help="contrôle seul, sans Snowflake : rien n'est chargé ni journalisé")
     args = parser.parse_args(argv)
@@ -55,6 +64,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error("--to demande --from")
     if args.date_from and args.date_to < args.date_from:
         parser.error("--to est antérieur à --from")
+    if args.reload and not args.reason:
+        parser.error("--reload demande --reason")
+    if args.reason and not args.reload:
+        parser.error("--reason demande --reload")
     return args
 
 
@@ -78,9 +91,52 @@ def report(day: date, outcomes: list[Outcome]) -> None:
                 print(f"           ALERTE {row.file_name} : {row.alert}")
 
 
+def reload_report(outcome: Outcome) -> None:
+    print(f"{outcome.status} {outcome.ref.path}")
+    for row in outcome.rows:
+        print(f"  {row.file_name} : {row.rows_deleted} ligne(s) supprimée(s), {row.rows_loaded} rechargée(s)")
+
+
+def reload_deposit(args: argparse.Namespace, conf, landing: Landing) -> int:
+    """`--reload` : contrôle d'abord, puis remplacement, puis comparaison avec l'état d'avant."""
+    conn = None
+    try:
+        reason = reload_module.clean_reason(args.reason)
+        plan = reload_module.prepare(args.reload, landing.read)
+        if args.dry_run:
+            total = sum(c.listed.row_count for c in plan.checks)
+            print(f"CHECKED  {args.reload} : {len(plan.checks)} fichier(s) conforme(s), {total} lignes attendues. "
+                  f"Rien n'est supprimé ni rechargé ; LOAD_LOG n'est pas consulté.")
+            return 0
+        load_id = str(uuid.uuid4())
+        conn = warehouse.connect(conf, sql.query_tag(plan.deposit.ref.business_date, load_id, "reload"))
+        run_day = reload_module.original_run_date(warehouse.manifest_history(conn, args.reload))
+        sink = SnowflakeSink(conn, load_id, datetime.now(UTC), run_day, reason)
+        before = warehouse.deposit_state(conn, plan.deposit)
+        outcome = reload_module.execute(plan, reason, sink)
+        reload_report(outcome)
+        after = warehouse.deposit_state(conn, plan.deposit)
+        if not any(state.rows for state in before.values()):
+            print("Dépôt absent de TOP_RAW avant ce chargement : rien à comparer")
+            return 0
+        same_rows = all(after[name].rows == before[name].rows for name in before)
+        same_data = all(after[name].data_hash == before[name].data_hash for name in before)
+        print(f"Compteurs identiques à l'état d'avant : {'OUI' if same_rows else 'NON'}")
+        print(f"Contenu identique à l'état d'avant : {'OUI' if same_data else 'NON'}")
+        return 0
+    except reload_module.ReloadDenied as denied:
+        print(f"Rechargement refusé, rien n'a changé : {denied}", file=sys.stderr)
+        return 2
+    except RunStopped as stop:
+        print(f"{stop.outcome.status} : {stop}. Anciennes lignes conservées, trace dans LOAD_LOG.", file=sys.stderr)
+        return 1
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    days = business_dates(args)
     try:
         conf = settings_module.load(need_snowflake=not args.dry_run)
     except settings_module.SettingsError as error:
@@ -88,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     landing = Landing(conf)
+    if args.reload:
+        return reload_deposit(args, conf, landing)
+
+    days = business_dates(args)
     paths = landing.list_paths()
 
     if args.dry_run:
