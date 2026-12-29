@@ -124,7 +124,7 @@ Le contrôle alerte, il ne bloque rien. Ce que la plateforme publie quand un ter
 | Point | Constat |
 |---|---|
 | Champ vide non quoté | NULL |
-| `""` quoté | Chaîne vide `''`, conservée telle quelle dans la couche brute (décision 15). Le staging décidera de son traitement. Aucun CSV des 61 journées simulées ne contient de guillemet |
+| `""` quoté | Chaîne vide `''`, conservée telle quelle dans la couche brute (décision 15). Le staging la transforme en `NULL`, comme une valeur faite d'espaces (macro `blank_to_null`). Aucun CSV des 61 journées simulées ne contient de guillemet |
 | Texte `NULL`, texte `\N`, `a\b` | Conservés tels quels (`NULL_IF = ()`, pas d'échappement hors guillemets) |
 | Position absente (`$14` sur une ligne de 13 champs) | NULL, sans erreur : `SEAL_NUMBER` vide avant l'ajout de la colonne |
 | `METADATA$FILENAME` | Chemin depuis la racine du bucket, `landing/` compris. `LOAD_LOG.MANIFEST_FILE` est relatif à `landing/` |

@@ -32,9 +32,9 @@ TOS_ALPHA,vessel_calls,eta,mapped,Vessel Call,eta_port_utc,Heure de Paris conver
 TOS_ALPHA,vessel_calls,eta,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 08:00:00,false
 TOS_ALPHA,vessel_calls,ata,mapped,Vessel Call,ata_port_utc,Heure de Paris convertie en UTC (ADR 002). Vide : navire pas encore arrivé au port,UTC,2026-10-04 07:34:00,2026-10-04 05:34:00
 TOS_ALPHA,vessel_calls,ata,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 07:34:00,false
-TOS_ALPHA,vessel_calls,berthed_at,mapped,Vessel Call,berthed_at_utc,Heure de Paris convertie en UTC (ADR 002). Vide : navire pas encore à quai,UTC,2026-10-04 08:31:00,2026-10-04 06:31:00
+TOS_ALPHA,vessel_calls,berthed_at,mapped,Vessel Call,berthed_at_utc,Heure de Paris convertie en UTC (ADR 002). Lue en heure d'hiver si elle tombe avant l'arrivée au port pendant l'heure ambiguë. Vide : navire pas encore à quai,UTC,2026-10-04 08:31:00,2026-10-04 06:31:00
 TOS_ALPHA,vessel_calls,berthed_at,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-04 08:31:00,false
-TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,departed_at_utc,Heure de Paris convertie en UTC (ADR 002). Vide : navire pas encore parti,UTC,2026-10-05 05:26:00,2026-10-05 03:26:00
+TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,departed_at_utc,Heure de Paris convertie en UTC (ADR 002). Lue en heure d'hiver si elle tombe avant l'accostage pendant l'heure ambiguë. Vide : navire pas encore parti,UTC,2026-10-05 05:26:00,2026-10-05 03:26:00
 TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,business_date,Date de departed_at_utc à l'heure de Paris (ADR 002). Vide comme departed_at_utc,date,2026-10-05 05:26:00,2026-10-05
 TOS_ALPHA,vessel_calls,departed_at,mapped,Vessel Call,has_ambiguous_time,Vrai si l'heure reçue tombe entre 2 h et 3 h le 25 octobre 2026 (ADR 002),,2026-10-05 05:26:00,false
 TOS_ALPHA,initial_stock,container_no,mapped,Container,source_record_id,"Numéro tel que reçu, si la ligne la plus récente du conteneur est celle du stock initial",,ZPHU1183757,ZPHU1183757
