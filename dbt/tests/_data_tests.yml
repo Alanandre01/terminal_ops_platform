@@ -1,0 +1,32 @@
+version: 2
+
+# Tests singuliers : une ligne de justification par sévérité. Celles des tests génériques sont dans le YAML des modèles.
+# error : le build finit en erreur et rien n'est publié (Write-Audit-Publish, Sprint 3). dbt ne saute un modèle que s'il
+# dépend de tous les parents du test : une table de la Silver peut donc être reconstruite malgré l'échec d'un test qui lit
+# plusieurs modèles.
+# warn : l'alerte s'affiche et la publication continue.
+data_tests:
+  - name: assert_mapping_version_is_shared
+    description: "error : deux versions rendraient mapping_version faux sur toute la Silver."
+  - name: assert_stg_tos_alpha_values_are_typed
+    description: "error : une heure illisible est un changement de format, que l'accord d'interface (section 8) refuse."
+  - name: assert_stg_tos_beta_values_are_typed
+    description: "error : même raison que pour Alpha ; une version illisible fausserait aussi le choix de la ligne."
+  - name: assert_stg_tos_beta_rows_are_all_counted
+    description: "error : un écart veut dire que le staging perd ou répète des lignes."
+  - name: assert_moves_are_all_accounted_for
+    description: "error : un écart veut dire que des mouvements disparaissent sans trace."
+  - name: assert_quarantine_moves_is_empty
+    description: "warn : un code inconnu se corrige dans le mapping ; quelques lignes ne doivent pas arrêter la publication."
+  - name: assert_quarantine_rate_is_acceptable
+    description: "error : au-delà de quarantine_error_rate sur un terminal et une journée, un code entier manque et les KPI du jour sont faux."
+  - name: assert_check_digit_rate_is_normal
+    description: "warn : un numéro faux n'annule pas le mouvement ; au-delà de check_digit_warn_rate, la saisie du terminal est à regarder."
+  - name: assert_silver_tic_moves_end_after_start
+    description: "warn : le mouvement a eu lieu et Beta corrige en général l'heure dans la version suivante."
+  - name: assert_silver_vessel_calls_steps_are_ordered
+    description: "warn : l'escale a eu lieu et une version suivante peut corriger l'heure."
+  - name: assert_containers_have_one_iso_type_code
+    description: "warn : une faute de saisie d'un TOS ne doit pas arrêter la publication ; le TEU peut être faux jusqu'à la correction."
+  - name: assert_silver_containers_match_the_reference
+    description: "error : un TEU faux fausse l'occupation du parc."
