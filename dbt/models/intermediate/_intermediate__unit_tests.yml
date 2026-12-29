@@ -1,6 +1,6 @@
 version: 2
 
-# Fixtures décidées le 29 décembre 2026 (Sprint 2, story 6). Conteneurs et escales fictifs.
+# Fixtures décidées le 29 décembre 2026 (Sprint 2, stories 6 et 7). Conteneurs et escales fictifs.
 # Seules les colonnes utiles sont données : les autres valent NULL.
 # Les seeds mapping_* cités sans lignes sont lus tels quels : un changement de correspondance se voit ici.
 unit_tests:
@@ -148,3 +148,83 @@ unit_tests:
         - {source_row_number: 2, move_id: "a7ac1fa83df759ae74bd1206e266e48c", che_id: "6a433e533d369be9e3f7b4e2428a42b7", vessel_call_id: "87ab87db7df30cde7e02ef7c7ee85a0b", is_complete: true}
         - {source_row_number: 3, move_id: null, che_id: "12c19ab8ae03e30f0022055a7a27a278", vessel_call_id: "9d62fcff23f373af58ee4b49ec19bf9a", is_complete: false}
         - {source_row_number: 4, move_id: "4d0366128f8f5e7d5adcaea7996b5581", che_id: null, vessel_call_id: null, is_complete: true}
+
+  - name: vessel_calls_of_an_inactive_terminal_are_not_read
+    model: int_vessel_calls_unioned
+    description: >
+      Même règle que pour les mouvements.
+    given:
+      - input: ref('stg_tos_alpha__vessel_calls')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "C1"}
+          - {source_system: "TOS_ALPHA", terminal_id: "T2", source_record_id: "C1"}
+      - input: ref('stg_tos_beta__vessel_calls')
+        rows: []
+      - input: ref('cfg_terminals')
+        rows:
+          - {terminal_id: "T1", is_active: true}
+          - {terminal_id: "T2", is_active: false}
+    expect:
+      rows:
+        - {terminal_id: "T1", source_record_id: "C1"}
+
+  - name: the_most_recent_row_of_a_vessel_call_is_kept
+    model: int_vessel_calls_versioned
+    description: >
+      T1 C1 part le lendemain. T3 VC-000001 : départ corrigé dans le même fichier. T3 VC-000002 : la journée passe avant le
+      numéro de version. Le numéro C1 existe sur T1 et T2 : deux escales. Deux lignes sans identifiant ne se remplacent pas.
+    given:
+      - input: ref('int_vessel_calls_unioned')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "C1", file_business_date: "2026-10-24", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-24/T1_vessel_calls_20261024_v01.csv", source_row_number: 1, departed_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "C1", file_business_date: "2026-10-25", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", source_row_number: 2, departed_at_utc: "2026-10-25 10:00:00"}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "VC-000001", file_business_date: "2026-10-21", file_version: 1, source_version: 1, source_file: "landing/tos=beta/terminal=T3/date=2026-10-21/T3_vessel_calls_20261021_v01.jsonl", source_row_number: 1, departed_at_utc: "2026-10-20 21:30:00"}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "VC-000001", file_business_date: "2026-10-21", file_version: 1, source_version: 2, source_file: "landing/tos=beta/terminal=T3/date=2026-10-21/T3_vessel_calls_20261021_v01.jsonl", source_row_number: 2, departed_at_utc: "2026-10-20 22:10:00"}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "VC-000002", file_business_date: "2026-10-21", file_version: 1, source_version: 2, source_file: "landing/tos=beta/terminal=T3/date=2026-10-21/T3_vessel_calls_20261021_v01.jsonl", source_row_number: 3, departed_at_utc: null}
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "VC-000002", file_business_date: "2026-10-22", file_version: 1, source_version: 1, source_file: "landing/tos=beta/terminal=T3/date=2026-10-22/T3_vessel_calls_20261022_v01.jsonl", source_row_number: 1, departed_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T2", source_record_id: "C1", file_business_date: "2026-10-24", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T2/date=2026-10-24/T2_vessel_calls_20261024_v01.csv", source_row_number: 1, departed_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", source_row_number: 8, departed_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", file_version: 1, source_version: null, source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", source_row_number: 9, departed_at_utc: null}
+    expect:
+      rows:
+        - {terminal_id: "T1", source_record_id: "C1", file_business_date: "2026-10-24", source_row_number: 1, is_current: false, superseded_reason: "NEWER_BUSINESS_DATE", kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", kept_source_row_number: 2}
+        - {terminal_id: "T1", source_record_id: "C1", file_business_date: "2026-10-25", source_row_number: 2, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", kept_source_row_number: 2}
+        - {terminal_id: "T3", source_record_id: "VC-000001", file_business_date: "2026-10-21", source_row_number: 1, is_current: false, superseded_reason: "NEWER_SOURCE_VERSION", kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-21/T3_vessel_calls_20261021_v01.jsonl", kept_source_row_number: 2}
+        - {terminal_id: "T3", source_record_id: "VC-000001", file_business_date: "2026-10-21", source_row_number: 2, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-21/T3_vessel_calls_20261021_v01.jsonl", kept_source_row_number: 2}
+        - {terminal_id: "T3", source_record_id: "VC-000002", file_business_date: "2026-10-21", source_row_number: 3, is_current: false, superseded_reason: "NEWER_BUSINESS_DATE", kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-22/T3_vessel_calls_20261022_v01.jsonl", kept_source_row_number: 1}
+        - {terminal_id: "T3", source_record_id: "VC-000002", file_business_date: "2026-10-22", source_row_number: 1, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=beta/terminal=T3/date=2026-10-22/T3_vessel_calls_20261022_v01.jsonl", kept_source_row_number: 1}
+        - {terminal_id: "T2", source_record_id: "C1", file_business_date: "2026-10-24", source_row_number: 1, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T2/date=2026-10-24/T2_vessel_calls_20261024_v01.csv", kept_source_row_number: 1}
+        - {terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", source_row_number: 8, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", kept_source_row_number: 8}
+        - {terminal_id: "T1", source_record_id: null, file_business_date: "2026-10-25", source_row_number: 9, is_current: true, superseded_reason: null, kept_source_file: "landing/tos=alpha/terminal=T1/date=2026-10-25/T1_vessel_calls_20261025_v01.csv", kept_source_row_number: 9}
+
+  - name: only_published_moves_and_active_stock_describe_a_container
+    model: int_container_sightings
+    description: >
+      OSTU0000001 n'est cité que par un mouvement annulé, OSTU0000002 que par un mouvement incomplet : absents. Pour
+      OSTU0000003, l'annulation plus récente ne compte pas. Le stock d'Alpha est écarté, T1 étant inactif ici. L'heure vue est
+      la fin, sinon le début.
+    given:
+      - input: ref('int_moves_mapped')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "1", container_number: "OSTU0000001", iso_type_code: "22G1", file_business_date: "2026-10-25", move_status: "CANCELLED", is_complete: true, started_at_utc: null, ended_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "2", container_number: "OSTU0000002", iso_type_code: "22G1", file_business_date: "2026-10-25", move_status: null, is_complete: false, started_at_utc: null, ended_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "3", container_number: "OSTU0000003", iso_type_code: "22G1", file_business_date: "2026-10-24", move_status: "COMPLETED", is_complete: true, started_at_utc: "2026-10-24 07:55:00", ended_at_utc: "2026-10-24 08:00:00"}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "4", container_number: "OSTU0000003", iso_type_code: "22G1", file_business_date: "2026-10-25", move_status: "CANCELLED", is_complete: true, started_at_utc: null, ended_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "5", container_number: "OSTU0000004", iso_type_code: "22G1", file_business_date: "2026-10-25", move_status: "IN_PROGRESS", is_complete: true, started_at_utc: "2026-10-25 09:00:00", ended_at_utc: null}
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "6", container_number: "OSTU0000005", iso_type_code: "22G1", file_business_date: "2026-10-25", move_status: "PLANNED", is_complete: true, started_at_utc: null, ended_at_utc: null}
+      - input: ref('stg_tos_alpha__initial_stock')
+        rows:
+          - {source_system: "TOS_ALPHA", terminal_id: "T1", source_record_id: "OSTU0000006", container_number: "OSTU0000006", file_business_date: "2026-10-01"}
+      - input: ref('stg_tos_beta__initial_stock')
+        rows:
+          - {source_system: "TOS_BETA", terminal_id: "T3", source_record_id: "OSTU 123456-3", container_number: "OSTU1234563", file_business_date: "2026-10-01"}
+      - input: ref('cfg_terminals')
+        rows:
+          - {terminal_id: "T1", is_active: false}
+          - {terminal_id: "T3", is_active: true}
+    expect:
+      rows:
+        - {source_record_id: "3", container_number: "OSTU0000003", is_move: true, seen_at_utc: "2026-10-24 08:00:00"}
+        - {source_record_id: "5", container_number: "OSTU0000004", is_move: true, seen_at_utc: "2026-10-25 09:00:00"}
+        - {source_record_id: "6", container_number: "OSTU0000005", is_move: true, seen_at_utc: null}
+        - {source_record_id: "OSTU 123456-3", container_number: "OSTU1234563", is_move: false, seen_at_utc: null}

@@ -1,7 +1,7 @@
 version: 2
 
-# Passage au canonique des mouvements, en vues : rien n'est stocké avant la Silver.
-# Tous les tests sont en severity error : un choix de ligne faux publierait une valeur périmée ou perdrait un mouvement.
+# Passage au canonique, en vues : rien n'est stocké avant la Silver.
+# Tous les tests sont en severity error : un choix de ligne faux publierait une valeur périmée ou perdrait un enregistrement.
 models:
   - name: int_moves_unioned
     description: >
@@ -53,3 +53,49 @@ models:
         description: "Version des tables mapping_*, remplie même quand un code n'a pas de correspondance."
         data_tests:
           - not_null
+
+  - name: int_vessel_calls_unioned
+    description: >
+      Escales de tous les TOS intégrés, avec les colonnes du staging, pour les terminaux à is_active = true.
+
+  - name: int_vessel_calls_versioned
+    description: >
+      Mêmes lignes que int_vessel_calls_unioned. is_current désigne la ligne gardée de chaque escale, avec le même ordre que
+      les mouvements.
+    columns:
+      - name: is_current
+        description: "Vrai pour la ligne gardée de l'escale."
+        data_tests:
+          - not_null
+      - name: superseded_reason
+        description: "Pourquoi la ligne est écartée. Vide pour la ligne gardée."
+      - name: kept_source_file
+        description: "Fichier de la ligne gardée de la même escale."
+      - name: kept_source_row_number
+        description: "Numéro de ligne, dans ce fichier, de la ligne gardée."
+
+  - name: int_vessel_calls_superseded
+    description: >
+      Lignes d'escales écartées, telles que lues au staging, avec le motif et la position de la ligne gardée.
+    columns:
+      - name: vessel_call_id
+        description: "Clé de l'escale dans silver_vessel_calls (ADR 003)."
+      - name: superseded_reason
+        description: "Mêmes valeurs que dans int_moves_superseded."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [NEWER_BUSINESS_DATE, NEWER_SOURCE_VERSION]
+
+  - name: int_container_sightings
+    description: >
+      Mentions des conteneurs : mouvements publiés et non annulés, et stock initial des terminaux actifs. Un conteneur a une
+      ligne par mention ; silver_containers en garde une.
+    columns:
+      - name: is_move
+        description: "Vrai pour un mouvement, faux pour une ligne de stock initial."
+        data_tests:
+          - not_null
+      - name: seen_at_utc
+        description: "Fin du mouvement, sinon son début. Vide pour un mouvement planifié et pour le stock."
