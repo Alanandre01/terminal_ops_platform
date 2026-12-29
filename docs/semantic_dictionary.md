@@ -149,7 +149,7 @@ S'y ajoutent les colonnes de traçabilité. `source_record_id` contient l'identi
 
 ## 5. Container
 
-Conteneur présent dans le stock initial d'un TOS, ou cité par au moins un mouvement non annulé.
+Conteneur présent dans le stock initial d'un TOS, ou cité par au moins un mouvement publié et non annulé.
 
 | | |
 |---|---|
@@ -168,7 +168,9 @@ Conteneur présent dans le stock initial d'un TOS, ou cité par au moins un mouv
 
 S'y ajoutent les colonnes de traçabilité. Elles décrivent la ligne source la plus récente du conteneur, au sens de l'[accord d'interface](interface_agreement.md), section 6. `terminal_id` est donc le dernier terminal qui a cité le conteneur, pas sa position. `source_record_id` est l'identifiant de ce mouvement ou, pour une ligne de stock initial, le numéro de conteneur tel que reçu.
 
-- **Les mouvements annulés sont écartés.** Une ligne corrigée porte parfois, par erreur, le numéro d'un autre conteneur. Sur les données simulées, 58 conteneurs auraient sinon deux codes taille-type, contre aucun avec cette règle. Un mouvement `CANCELLED` peut donc citer un conteneur absent de cette table : le test de relation doit l'ignorer.
+- **Les mouvements annulés sont écartés.** Une ligne corrigée porte parfois, par erreur, le numéro d'un autre conteneur. Sur les données simulées, 58 conteneurs auraient sinon deux codes taille-type, contre aucun avec cette règle une fois toutes les corrections reçues. Un mouvement `CANCELLED` peut donc citer un conteneur absent de cette table : le test de relation doit l'ignorer.
+- **Deux codes taille-type sont possibles en attendant une correction.** Un numéro mal écrit peut désigner un autre conteneur jusqu'au fichier suivant. La ligne la plus récente l'emporte et un test alerte.
+- **Plusieurs mouvements le même jour.** L'accord d'interface ne départage que les lignes d'un même mouvement. Pour un conteneur, l'ordre est : journée couverte la plus récente, mouvement avant stock initial, heure la plus tardive (fin, sinon début, sans heure en dernier), puis identifiant source.
 - **Un numéro au chiffre de contrôle faux est gardé et signalé, jamais corrigé.** L'erreur peut porter sur n'importe quel caractère : recalculer le chiffre serait une supposition. Un même conteneur peut donc apparaître sous deux numéros. Le passage de ces lignes en quarantaine sera décidé avec les tests de qualité.
 - **Le poids est sur Move**, car il change d'un voyage à l'autre.
 
