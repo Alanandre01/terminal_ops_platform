@@ -1,0 +1,200 @@
+version: 2
+
+# Staging de Beta : le JSON aplati, avec les mêmes noms et types de colonnes que le staging d'Alpha.
+# Une ligne par ligne distincte de la dernière version de chaque fichier : les copies exactes sont retirées et comptées
+# dans received_row_count. Les versions d'un même enregistrement sont toutes gardées ; le choix se fait en Silver.
+# Tous les tests sont en severity error :
+# - terminal absent de cfg_terminals : ses attributs manqueraient en Silver ;
+# - même identifiant et même version avec un contenu différent dans un fichier : rien ne dit quelle ligne est la bonne ;
+# - version vide : la Silver ne saurait plus choisir la ligne ;
+# - journée, version de fichier ou indicateur vide : le chemin du fichier ou une macro ne fait plus ce qui est attendu.
+# Un identifiant source vide n'est pas testé ici : la ligne part en quarantaine (ADR 003).
+models:
+  - name: stg_tos_beta__moves
+    description: "Mouvements de Beta. En dev, seulement la période dev_start_date - dev_end_date (ADR 008)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [terminal_id, file_business_date, source_record_id, source_version]
+          config:
+            severity: error
+            where: "source_record_id IS NOT NULL"
+    columns:
+      - name: source_system
+        description: "Toujours TOS_BETA."
+      - name: terminal_id
+        description: "Terminal, lu dans le chemin du fichier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "event_id, tel que reçu : texte, zéros de tête compris."
+      - name: source_version
+        description: "Numéro de version donné par Beta. Sert à choisir la ligne en Silver, n'est pas publié."
+        data_tests:
+          - not_null
+      - name: source_move_code
+        description: "Code de mouvement, tel que reçu."
+      - name: source_restow_flag
+        description: "restow : vrai si le chargement ou le déchargement fait partie d'un restow. Entre dans la jointure avec mapping_move_categories."
+      - name: source_move_status
+        description: "Statut, tel que reçu."
+      - name: container_number
+        description: "Numéro normalisé : majuscules, sans espace ni tiret."
+      - name: is_check_digit_valid
+        description: "Vrai si le chiffre de contrôle ISO 6346 est juste, faux sinon ou si le format est inattendu."
+      - name: iso_type_code
+        description: "Code taille-type, tel que reçu."
+      - name: gross_weight_kg
+        description: "Poids brut en kilogrammes, reçu en tonnes."
+      - name: source_from_location
+        description: "Lieu de départ, tel que reçu."
+      - name: source_to_location
+        description: "Lieu d'arrivée, tel que reçu."
+      - name: source_che_code
+        description: "Engin, tel que reçu. Vide : aucun engin affecté."
+      - name: source_call_number
+        description: "Numéro d'escale, tel que reçu. Vide hors quai."
+      - name: started_at_utc
+        description: "Début, reçu en UTC : aucune conversion."
+      - name: ended_at_utc
+        description: "Fin, reçue en UTC : aucune conversion."
+      - name: has_ambiguous_time
+        description: "Toujours faux : Beta n'envoie pas d'heure locale."
+        data_tests:
+          - not_null
+      - name: corrects_source_record_id
+        description: "Toujours vide : Beta corrige par numéro de version."
+      - name: file_business_date
+        description: "Journée couverte par le fichier, lue dans son chemin. Ce n'est pas la business_date de l'enregistrement."
+        data_tests:
+          - not_null
+      - name: file_version
+        description: "Version du fichier, lue dans son nom. Seule la plus haute du terminal, de la journée et du flux est gardée."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier. Pour une ligne reçue plusieurs fois, celui de la première copie."
+      - name: received_row_count
+        description: "Nombre de copies exactes reçues dans le fichier, celle-ci comprise. La somme de (received_row_count - 1) est le nombre de doublons retirés."
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+      - name: load_id
+        description: "Exécution du chargeur, clé de TOP_RAW.INGESTION.LOAD_LOG."
+
+  - name: stg_tos_beta__vessel_calls
+    description: "Escales de Beta. En dev, seulement la période dev_start_date - dev_end_date (ADR 008)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [terminal_id, file_business_date, source_record_id, source_version]
+          config:
+            severity: error
+            where: "source_record_id IS NOT NULL"
+    columns:
+      - name: source_system
+        description: "Toujours TOS_BETA."
+      - name: terminal_id
+        description: "Terminal, lu dans le chemin du fichier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "visit_id, tel que reçu."
+      - name: source_version
+        description: "Numéro de version donné par Beta. Sert à choisir la ligne en Silver, n'est pas publié."
+        data_tests:
+          - not_null
+      - name: imo_number
+        description: "Numéro IMO, tel que reçu."
+      - name: vessel_name
+        description: "Nom du navire, tel que reçu."
+      - name: voyage_number
+        description: "Numéro de voyage, tel que reçu."
+      - name: eta_port_utc
+        description: "Arrivée prévue au port, reçue en UTC : aucune conversion."
+      - name: ata_port_utc
+        description: "Arrivée réelle au port, reçue en UTC : aucune conversion."
+      - name: berthed_at_utc
+        description: "Accostage, reçu en UTC : aucune conversion."
+      - name: departed_at_utc
+        description: "Départ, reçu en UTC : aucune conversion."
+      - name: has_ambiguous_time
+        description: "Toujours faux : Beta n'envoie pas d'heure locale."
+        data_tests:
+          - not_null
+      - name: file_business_date
+        description: "Journée couverte par le fichier, lue dans son chemin. Ce n'est pas la business_date de l'enregistrement."
+        data_tests:
+          - not_null
+      - name: file_version
+        description: "Version du fichier, lue dans son nom. Seule la plus haute du terminal, de la journée et du flux est gardée."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier. Pour une ligne reçue plusieurs fois, celui de la première copie."
+      - name: received_row_count
+        description: "Nombre de copies exactes reçues dans le fichier, celle-ci comprise. La somme de (received_row_count - 1) est le nombre de doublons retirés."
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+      - name: load_id
+        description: "Exécution du chargeur, clé de TOP_RAW.INGESTION.LOAD_LOG."
+
+  - name: stg_tos_beta__initial_stock
+    description: >
+      Stock initial de Beta, au 1er octobre 2026 à 0 h. Lu en entier même en dev : filtré, il serait toujours vide
+      (ADR 008). container.weight_t et in_yard_since ne sont pas repris (docs/mapping/field_mapping.csv).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [terminal_id, file_business_date, source_record_id]
+          config:
+            severity: error
+            where: "source_record_id IS NOT NULL"
+    columns:
+      - name: source_system
+        description: "Toujours TOS_BETA."
+      - name: terminal_id
+        description: "Terminal, lu dans le chemin du fichier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cfg_terminals')
+                field: terminal_id
+      - name: source_record_id
+        description: "container.number, tel que reçu."
+      - name: container_number
+        description: "Numéro normalisé : majuscules, sans espace ni tiret."
+      - name: is_check_digit_valid
+        description: "Vrai si le chiffre de contrôle ISO 6346 est juste, faux sinon ou si le format est inattendu."
+      - name: iso_type_code
+        description: "Code taille-type, tel que reçu."
+      - name: file_business_date
+        description: "Journée couverte par le fichier, lue dans son chemin. Ce n'est pas la business_date de l'enregistrement."
+        data_tests:
+          - not_null
+      - name: file_version
+        description: "Version du fichier, lue dans son nom. Seule la plus haute du terminal, de la journée et du flux est gardée."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Chemin du fichier chargé."
+      - name: source_row_number
+        description: "Numéro de ligne dans le fichier. Pour une ligne reçue plusieurs fois, celui de la première copie."
+      - name: received_row_count
+        description: "Nombre de copies exactes reçues dans le fichier, celle-ci comprise. La somme de (received_row_count - 1) est le nombre de doublons retirés."
+      - name: loaded_at
+        description: "Heure de chargement dans TOP_RAW, en UTC."
+      - name: load_id
+        description: "Exécution du chargeur, clé de TOP_RAW.INGESTION.LOAD_LOG."

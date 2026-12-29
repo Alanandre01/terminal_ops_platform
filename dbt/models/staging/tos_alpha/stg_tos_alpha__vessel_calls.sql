@@ -63,6 +63,7 @@ SELECT
     'TOS_ALPHA' AS source_system,
     terminal_id,
     call_no AS source_record_id,
+    NULL::NUMBER(38, 0) AS source_version,
     vessel_imo AS imo_number,
     vessel_name,
     voyage AS voyage_number,
@@ -80,6 +81,7 @@ SELECT
     file_version,
     source_file,
     source_row_number,
+    1::NUMBER(18, 0) AS received_row_count,
     CONVERT_TIMEZONE('UTC', loaded_at)::TIMESTAMP_NTZ AS loaded_at,
     load_id
 FROM berthed_rows

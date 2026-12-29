@@ -31,6 +31,8 @@ models:
                 field: terminal_id
       - name: source_record_id
         description: "move_id, tel que reçu."
+      - name: source_version
+        description: "Toujours vide : Alpha corrige par une nouvelle ligne. Présent pour l'union avec Beta."
       - name: source_move_code
         description: "Code de mouvement, tel que reçu."
       - name: source_restow_flag
@@ -75,6 +77,8 @@ models:
         description: "Chemin du fichier chargé."
       - name: source_row_number
         description: "Numéro de ligne dans le fichier."
+      - name: received_row_count
+        description: "Toujours 1 : un identifiant répété dans un fichier d'Alpha bloque. Présent pour l'union avec Beta."
       - name: loaded_at
         description: "Heure de chargement dans TOP_RAW, en UTC."
       - name: load_id
@@ -102,6 +106,8 @@ models:
                 field: terminal_id
       - name: source_record_id
         description: "call_no, tel que reçu."
+      - name: source_version
+        description: "Toujours vide : Alpha corrige par une nouvelle ligne. Présent pour l'union avec Beta."
       - name: imo_number
         description: "Numéro IMO, tel que reçu."
       - name: vessel_name
@@ -132,6 +138,8 @@ models:
         description: "Chemin du fichier chargé."
       - name: source_row_number
         description: "Numéro de ligne dans le fichier."
+      - name: received_row_count
+        description: "Toujours 1 : un identifiant répété dans un fichier d'Alpha bloque. Présent pour l'union avec Beta."
       - name: loaded_at
         description: "Heure de chargement dans TOP_RAW, en UTC."
       - name: load_id
@@ -179,6 +187,8 @@ models:
         description: "Chemin du fichier chargé."
       - name: source_row_number
         description: "Numéro de ligne dans le fichier."
+      - name: received_row_count
+        description: "Toujours 1 : un identifiant répété dans un fichier d'Alpha bloque. Présent pour l'union avec Beta."
       - name: loaded_at
         description: "Heure de chargement dans TOP_RAW, en UTC."
       - name: load_id
