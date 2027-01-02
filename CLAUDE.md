@@ -16,7 +16,7 @@ Projet de portfolio : je suis Data Engineer et je pratique. Le but est que je co
 - Pas de Spark ni de Databricks dans ce repo (ADR 011)
 - Amazon S3 : `landing/` (sources, décrites dans `docs/interface_agreement.md`, jamais modifiées ni supprimées) et `cdp_export/` (export du contrat)
 - Python 3.12 partout, en local comme dans l'image Airflow, pour n'avoir qu'une version à tester : générateur de sources, exporteur, rapport de parité, `run_day.py`. Même version de dbt figée en local et dans l'image (ADR 001). datacontract-cli dans un venv séparé : son connecteur Snowflake exige pandas 2, le projet utilise pandas 3
-- datacontract-cli (contrat ODCS v3.1, un fichier par version de modèle), authentification Snowflake par clé (`DATACONTRACT_SNOWFLAKE_PRIVATE_KEY_PATH`)
+- datacontract-cli (contrat ODCS v3.2, un fichier par version de modèle, ADR 006), dans `.venv-datacontract`, authentification Snowflake par clé (`DATACONTRACT_SNOWFLAKE_PRIVATE_KEY_FILE`)
 - Terraform (Snowflake + S3), GitHub Actions
 - Deux postes de travail Windows (PowerShell, VS Code) : le code passe uniquement par GitHub (`git pull` en début de séance, `git push` en fin de séance), jamais par Google Drive. `.venv`, `.env` et `~/.dbt/profiles.yml` sont propres à chaque poste ; une clé RSA par poste ; état Terraform dans un backend S3 avec verrou, jamais en local
 
@@ -106,7 +106,7 @@ dbt build --select +silver_tic_moves --target dev
 ```
 
 ```powershell
-datacontract test contracts/tic_moves-v1.odcs.yaml
+.\.venv-datacontract\Scripts\datacontract test contracts/tic_moves-v1.odcs.yaml --server dev
 ```
 
 ```powershell

@@ -1,0 +1,3 @@
+# Environnement à part (.venv-datacontract), figé le 2 janvier 2027, Python 3.12.
+# Le connecteur Snowflake de cet outil doit être inférieur à 5.2 ; le projet utilise la 5.4.0 (ADR 006).
+datacontract-cli[snowflake]==1.3.1
