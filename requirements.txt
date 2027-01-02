@@ -6,6 +6,8 @@ dbt==2.0.20
 
 # Tests Python
 pytest==9.2.0
+# Lecture du contrat et du YAML de dbt (contracts/tests)
+pyyaml==6.0.5
 
 # Générateur de sources simulées
 # Base des fuseaux horaires (IANA 2026f) : absente de Windows, imposée aussi sous Linux pour avoir

@@ -1,0 +1,282 @@
+# Contrat de données v1 des mouvements de conteneurs (ADR 006). Entreprise et adresses fictives.
+# Toute modification suit les règles de contracts/CHANGELOG.md et y ajoute une entrée.
+# Contrôles : contracts/README.md.
+apiVersion: v3.2.0
+kind: DataContract
+id: tic-moves-v1
+name: Mouvements de conteneurs harmonisés
+version: 1.0.0
+# draft jusqu'à la première livraison dans cdp_export/, puis active.
+status: draft
+domain: terminal-operations
+dataProduct: terminal-ops-platform
+
+description:
+  purpose: >
+    Donner une seule définition des mouvements de conteneurs pour les terminaux T1, T2 et T3, quel que soit leur TOS.
+  usage: >
+    Une ligne par mouvement. Dans S3, un fichier data.parquet par terminal et par journée d'exploitation, avec un
+    _manifest.json écrit en dernier : lire une partition seulement quand son manifeste est présent. Une partition livrée
+    remplace entièrement la précédente, car une correction peut retirer un MOVE_ID déjà livré : ne jamais ajouter ses lignes
+    à celles déjà chargées. Les noms de colonnes sont en majuscules. Les horodatages sont en UTC, à la milliseconde dans
+    les fichiers.
+  limitations: >
+    Les fichiers ne contiennent que les mouvements COMPLETED ; la table Snowflake contient tous les statuts. La table a deux
+    colonnes internes hors contrat, SOURCE_FILE et LOADED_AT, qui peuvent changer sans préavis. Un fichier absent ne veut pas
+    dire zéro mouvement : le dépôt du terminal est en retard, et la table peut alors montrer quelques lignes de cette
+    journée. Exclus : le terminal T4, les mouvements mis en quarantaine, les tables des escales et des engins. Données
+    simulées.
+
+authoritativeDefinitions:
+  - type: businessDefinition
+    url: https://github.com/Alanandre01/terminal_ops_platform/blob/main/docs/semantic_dictionary.md
+  - type: canonical
+    url: https://github.com/Alanandre01/terminal_ops_platform/blob/main/contracts/tic_moves-v1.odcs.yaml
+
+team:
+  name: Équipe plateforme
+  description: Propriétaire du contrat et de la livraison.
+
+support:
+  - channel: data-platform@ostrea-terminals.example
+    url: mailto:data-platform@ostrea-terminals.example
+    tool: email
+    scope: issues
+    description: Questions, incidents de livraison et demandes de changement.
+
+roles:
+  - role: TOP_CDP_READER
+    access: read
+    description: Lecture de SILVER_TIC_MOVES_V1 seule.
+
+servers:
+  - server: production
+    type: snowflake
+    environment: prod
+    description: Table publiée, après contrôle.
+    account: ${SNOWFLAKE_ACCOUNT}
+    database: TOP_ANALYTICS
+    schema: SILVER
+  - server: delivery
+    type: s3
+    environment: prod
+    description: Fichiers livrés, un par terminal et par journée d'exploitation.
+    location: s3://ostrea-terminals-data/cdp_export/tic_moves/v1/terminal_id=*/business_date=*/data.parquet
+    format: parquet
+  - server: dev
+    type: snowflake
+    environment: dev
+    description: Table de développement, trois jours de dépôts par défaut.
+    account: ${SNOWFLAKE_ACCOUNT}
+    database: TOP_DEV
+    schema: DBT_ALAN_SILVER
+
+slaProperties:
+  # Engagement écrit, non mesuré tant qu'aucun run n'est programmé. Ne pas écrire freshness : datacontract-cli la compare à
+  # l'heure actuelle, ce qui échoue toujours sur des données simulées (ADR 006).
+  - property: timeOfAvailability
+    value: "06:00"
+    element: silver_tic_moves_v1.business_date
+    driver: operational
+    description: >
+      La journée J est livrée à J+1, 6 h, heure de Paris, pour chaque terminal dont le dépôt est arrivé avant 4 h. Un dépôt en
+      retard, accepté jusqu'à J+7, est livré après son arrivée.
+  - property: frequency
+    value: 1
+    unit: d
+    element: silver_tic_moves_v1.business_date
+    driver: operational
+    description: >
+      Chaque run livre la nouvelle journée et les journées déjà livrées dont le contenu a changé.
+
+schema:
+  - name: silver_tic_moves_v1
+    physicalName: SILVER_TIC_MOVES_V1
+    physicalType: table
+    logicalType: object
+    description: Mouvements de conteneurs harmonisés, tous statuts.
+    dataGranularityDescription: Une ligne par déplacement d'un conteneur d'un lieu à un autre.
+    quality:
+      - id: table-not-empty
+        type: library
+        metric: rowCount
+        mustBeGreaterThan: 0
+        severity: error
+        description: La table contient au moins un mouvement.
+      - id: completed-moves-are-dated
+        type: sql
+        description: Un mouvement COMPLETED a un début, une fin et une journée d'exploitation.
+        query: >
+          SELECT COUNT(*) FROM ${object}
+          WHERE MOVE_STATUS = 'COMPLETED'
+          AND (STARTED_AT_UTC IS NULL OR ENDED_AT_UTC IS NULL OR BUSINESS_DATE IS NULL)
+        mustBe: 0
+        severity: error
+    properties:
+      - name: move_id
+        physicalName: MOVE_ID
+        logicalType: string
+        physicalType: VARCHAR(32)
+        description: "Identifiant canonique du mouvement : hash du système source, du terminal et de l'identifiant source."
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        unique: true
+      - name: move_category
+        physicalName: MOVE_CATEGORY
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Nature du mouvement."
+        required: true
+        enum:
+          - value: LOAD
+            description: "Conteneur chargé sur un navire."
+          - value: DISCHARGE
+            description: "Conteneur déchargé d'un navire."
+          - value: RESTOW
+            description: "Conteneur déchargé puis rechargé sur le même navire, à la même escale. Un restow donne deux lignes, une par levage."
+          - value: YARD_MOVE
+            description: "Conteneur déplacé à l'intérieur du parc."
+          - value: RECEIVAL
+            description: "Conteneur reçu par la route."
+          - value: DELIVERY
+            description: "Conteneur remis à un camion."
+      - name: move_status
+        physicalName: MOVE_STATUS
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Avancement du mouvement. Toujours COMPLETED dans les fichiers livrés."
+        required: true
+        enum:
+          - value: PLANNED
+            description: "Prévu, pas encore commencé."
+          - value: IN_PROGRESS
+            description: "Commencé, pas encore terminé."
+          - value: COMPLETED
+            description: "Terminé. Seul statut livré dans les fichiers et compté dans les KPI."
+          - value: CANCELLED
+            description: "Annulé, ou remplacé par une autre ligne."
+      - name: container_number
+        physicalName: CONTAINER_NUMBER
+        logicalType: string
+        physicalType: VARCHAR(11)
+        description: "Numéro ISO 6346 du conteneur, en majuscules, sans espace ni tiret. Un chiffre de contrôle faux est gardé, jamais corrigé."
+        required: true
+        examples:
+          - OSTU1234563
+      - name: vessel_call_id
+        physicalName: VESSEL_CALL_ID
+        logicalType: string
+        physicalType: VARCHAR(32)
+        description: "Identifiant canonique de l'escale du navire. Vide pour un mouvement de parc ou de porte. Aucune table des escales n'est livrée en v1."
+        required: false
+      - name: che_id
+        physicalName: CHE_ID
+        logicalType: string
+        physicalType: VARCHAR(32)
+        description: "Identifiant canonique de l'engin. Vide si aucun engin n'est affecté. Aucune table des engins n'est livrée en v1."
+        required: false
+      - name: from_location
+        physicalName: FROM_LOCATION
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Lieu de départ du conteneur."
+        required: true
+        enum:
+          - value: VESSEL
+            description: "Navire."
+          - value: YARD
+            description: "Parc du terminal."
+          - value: GATE
+            description: "Porte du terminal, côté route."
+      - name: to_location
+        physicalName: TO_LOCATION
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Lieu d'arrivée du conteneur."
+        required: true
+        enum:
+          - value: VESSEL
+            description: "Navire."
+          - value: YARD
+            description: "Parc du terminal."
+          - value: GATE
+            description: "Porte du terminal, côté route."
+      - name: started_at_utc
+        physicalName: STARTED_AT_UTC
+        logicalType: timestamp
+        logicalTypeOptions:
+          timezone: false
+          defaultTimezone: Etc/UTC
+        physicalType: TIMESTAMP_NTZ
+        description: "Début du mouvement, tel que le TOS le déclare. Vide si le mouvement n'a jamais commencé."
+        required: false
+      - name: ended_at_utc
+        physicalName: ENDED_AT_UTC
+        logicalType: timestamp
+        logicalTypeOptions:
+          timezone: false
+          defaultTimezone: Etc/UTC
+        physicalType: TIMESTAMP_NTZ
+        description: "Fin du mouvement, telle que le TOS la déclare. Vide si le mouvement n'est pas terminé."
+        required: false
+      - name: business_date
+        physicalName: BUSINESS_DATE
+        logicalType: date
+        physicalType: DATE
+        description: "Journée d'exploitation : jour de la fin du mouvement, de minuit à minuit, heure de Paris. Vide comme ENDED_AT_UTC."
+        required: false
+      - name: gross_weight_kg
+        physicalName: GROSS_WEIGHT_KG
+        logicalType: number
+        physicalType: NUMBER(10,2)
+        description: "Poids brut du conteneur au moment du mouvement, en kilogrammes."
+        required: true
+      - name: corrects_source_record_id
+        physicalName: CORRECTS_SOURCE_RECORD_ID
+        logicalType: string
+        physicalType: VARCHAR
+        description: "SOURCE_RECORD_ID de la ligne que celle-ci remplace, au même terminal. La ligne remplacée n'est plus dans les fichiers. Toujours vide pour TOS_BETA."
+        required: false
+      - name: has_ambiguous_time
+        physicalName: HAS_AMBIGUOUS_TIME
+        logicalType: boolean
+        physicalType: BOOLEAN
+        description: "Vrai si une heure reçue existe deux fois, entre 2 h et 3 h le jour du passage à l'heure d'hiver. L'heure peut alors être fausse d'une heure au plus."
+        required: true
+      - name: source_system
+        physicalName: SOURCE_SYSTEM
+        logicalType: string
+        physicalType: VARCHAR
+        description: "TOS d'origine."
+        required: true
+        enum:
+          - value: TOS_ALPHA
+            description: "Terminaux T1 et T2."
+          - value: TOS_BETA
+            description: "Terminal T3."
+      - name: terminal_id
+        physicalName: TERMINAL_ID
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Terminal où le mouvement a eu lieu."
+        required: true
+        enum:
+          - value: T1
+            description: "Ostrea Le Havre."
+          - value: T2
+            description: "Ostrea Fos-sur-Mer."
+          - value: T3
+            description: "Ostrea Dunkerque."
+      - name: source_record_id
+        physicalName: SOURCE_RECORD_ID
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Identifiant du mouvement dans le TOS, tel que reçu. Unique seulement avec SOURCE_SYSTEM et TERMINAL_ID."
+        required: true
+      - name: mapping_version
+        physicalName: MAPPING_VERSION
+        logicalType: string
+        physicalType: VARCHAR
+        description: "Version des tables de correspondance des codes. Une nouvelle version fait livrer de nouveau toutes les partitions."
+        required: true
