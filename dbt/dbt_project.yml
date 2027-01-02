@@ -37,3 +37,9 @@ models:
       +schema: GOLD
     audit:
       +schema: AUDIT
+
+seeds:
+  terminal_ops_platform:
+    # À part, et jamais échangé : les vues de STAGING et INTERMEDIATE lisent les seeds par leur nom complet. Dans un
+    # schéma échangé par le WAP, elles liraient la version précédente après chaque SWAP (ADR 009).
+    +schema: REFERENCE

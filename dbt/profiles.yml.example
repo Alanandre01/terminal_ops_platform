@@ -1,6 +1,7 @@
 # À ajouter dans ~/.dbt/profiles.yml, jamais dans le repo.
 # SNOWFLAKE_ACCOUNT et SNOWFLAKE_USER sont des variables d'environnement du poste.
-# La cible prod, réservée à TOP_SERVICE, arrive avec run_day.py (Sprint 3).
+# La cible prod est réservée à l'utilisateur de service : run_day.py, puis le DAG. Ses deux variables TOP_SERVICE_* viennent
+# du .env du repo, que dbt ne lit pas lui-même : c'est l'appelant qui les charge.
 terminal_ops_platform:
   target: dev
   outputs:
@@ -13,4 +14,15 @@ terminal_ops_platform:
       warehouse: TOP_WH
       database: TOP_DEV
       schema: DBT_ALAN
+      threads: 4
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('TOP_SERVICE_USER') }}"
+      private_key_path: "{{ env_var('TOP_SERVICE_PRIVATE_KEY_PATH') }}"
+      role: TOP_TRANSFORMER
+      warehouse: TOP_WH
+      database: TOP_ANALYTICS
+      # Ce schéma n'existe pas, exprès : un modèle ou un seed sans schéma configuré échoue au lieu d'être publié.
+      schema: SCHEMA_NON_CONFIGURE
       threads: 4
