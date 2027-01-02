@@ -120,9 +120,9 @@ Conséquence : la publication devra vérifier, avant chaque `SWAP`, que les droi
 
 Les vues de `STAGING` et `INTERMEDIATE` lisent les seeds par leur nom complet. Dans un schéma échangé, elles liraient la version précédente des seeds après chaque `SWAP`. Les seeds vont donc dans `REFERENCE`, un schéma à part qui appartient à `TOP_TERRAFORM` et n'est jamais échangé. Comme les vues, ils sont mis à jour en place, avant l'audit.
 
-### À prouver
+### Vérifié sur Snowflake
 
-`SWAP` n'exige que la propriété des deux schémas, d'après la documentation. Les essais ci-dessus ne le prouvent pas : `TOP_DEVELOPER` avait aussi `CREATE SCHEMA` sur `TOP_DEV`, un droit que `TOP_TRANSFORMER` n'a pas sur `TOP_ANALYTICS`.
+`SWAP` n'exige que la propriété des deux schémas. Les essais dans `TOP_DEV` ne le prouvaient pas : `TOP_DEVELOPER` y avait aussi `CREATE SCHEMA`. Essai du 2 janvier 2027 dans `TOP_ANALYTICS`, avec `TOP_SERVICE` et `TOP_TRANSFORMER`, qui n'a pas ce droit, sur les deux schémas encore vides : un `SWAP` échange tout, `USAGE` du lecteur compris, et un second rend l'état de départ à l'identique. 0,2 seconde chacun.
 
 ## Sources
 

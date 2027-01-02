@@ -58,7 +58,7 @@ Dans cet ordre :
 
 Le rôle de chargement garde sa propre politique, limitée à la lecture de `landing/` : élargir le plafond ne lui donne aucun droit.
 
-`s3:DeleteObject` est absent, du boundary comme du rôle de l'export : un fichier livré est remplacé sur place, et deux pages de la documentation de Snowflake se contredisent sur son besoin. À ajouter aux deux endroits si l'essai d'export échoue sans lui.
+`s3:DeleteObject` est absent, du boundary comme du rôle de l'export : un fichier livré est remplacé sur place, et l'export marche sans ce droit (ADR 007, essai du 2 janvier 2027).
 
 ## Utilisation
 

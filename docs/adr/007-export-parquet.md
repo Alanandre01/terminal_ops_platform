@@ -105,7 +105,12 @@ Aucune des sept partitions modifiées n'a changé de nombre de lignes. Sur les 3
 
 Lignes exportées : 331 595 mouvements terminés sur 334 972. Les 3 377 autres n'ont pas de `business_date` : 2 640 annulés, 720 planifiés, 17 en cours.
 
-Non vérifié : les droits nécessaires dans S3. Une page de Snowflake demande `s3:DeleteObject` pour décharger des données, une autre ne le lie qu'à `PURGE` et `REMOVE`. À essayer avec le rôle IAM de l'export, d'abord sans ce droit.
+Droits dans S3 : `s3:DeleteObject` n'est pas nécessaire. Une page de Snowflake le demande pour décharger des données, une autre ne le lie qu'à `PURGE` et `REMOVE`. Essai du 2 janvier 2027 vers `cdp_export/`, avec l'intégration `TOP_S3_CDP_EXPORT` et un rôle IAM sans ce droit :
+
+| Cas | Résultat |
+|-----|----------|
+| Export de 13 lignes, puis de 8 au même chemin | Un seul fichier, 8 lignes relues. Le bucket garde l'ancienne version |
+| Export vers `landing/` | Refusé par l'intégration, aucun fichier écrit |
 
 ## Sources
 
