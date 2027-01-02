@@ -7,10 +7,13 @@ locals {
     INGESTION = "Manifestes des dépôts et journal de chargement"
   }
 
-  # SILVER, GOLD et AUDIT attendent l'ADR 009 (Sprint 3).
+  # SILVER et SILVER__WAP ne sont pas ici : TOP_TRANSFORMER les possède et les échange à chaque
+  # publication (ADR 009). Ils viennent de bootstrap/publication_schemas.sql.
   analytics_schemas = {
     STAGING      = "Vues dbt : une par flux source"
     INTERMEDIATE = "Vues dbt : étapes entre le staging et la Silver"
+    REFERENCE    = "Seeds dbt : configuration, correspondances et référentiels"
+    AUDIT        = "Journal des publications et des exports"
   }
 }
 

@@ -1,7 +1,7 @@
 # --- Warehouse ---------------------------------------------------------------
 
 resource "snowflake_grant_privileges_to_account_role" "warehouse_usage" {
-  for_each = toset(["TOP_LOADER", "TOP_TRANSFORMER", "TOP_DEVELOPER"])
+  for_each = toset(["TOP_LOADER", "TOP_TRANSFORMER", "TOP_DEVELOPER", "TOP_CDP_READER"])
 
   account_role_name = snowflake_account_role.this[each.key].name
   privileges        = ["USAGE"]
@@ -21,6 +21,8 @@ locals {
     transformer_analytics = { role = "TOP_TRANSFORMER", database = snowflake_database.analytics.name }
     developer_raw         = { role = "TOP_DEVELOPER", database = snowflake_database.raw.name }
     developer_analytics   = { role = "TOP_DEVELOPER", database = snowflake_database.analytics.name }
+    # USAGE sur la base seulement : l'accès au schéma suit la publication, et la table est ouverte une par une (ADR 006, 009).
+    cdp_reader_analytics = { role = "TOP_CDP_READER", database = snowflake_database.analytics.name }
   }
 }
 
