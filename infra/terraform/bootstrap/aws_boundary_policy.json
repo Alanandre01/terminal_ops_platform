@@ -11,7 +11,16 @@
       "Resource": "arn:aws:s3:::ostrea-terminals-*/landing/*"
     },
     {
-      "Sid": "ListerLanding",
+      "Sid": "EcritureEtRelectureExport",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::ostrea-terminals-data/cdp_export/*"
+    },
+    {
+      "Sid": "ListerLandingEtExport",
       "Effect": "Allow",
       "Action": [
         "s3:ListBucket",
@@ -21,7 +30,8 @@
       "Condition": {
         "StringLike": {
           "s3:prefix": [
-            "landing/*"
+            "landing/*",
+            "cdp_export/*"
           ]
         }
       }

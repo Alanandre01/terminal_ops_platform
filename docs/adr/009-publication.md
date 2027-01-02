@@ -1,6 +1,6 @@
 # ADR 009 - Publication et propriété des schémas
 
-Statut : accepté le 2 janvier 2027
+Statut : accepté le 2 janvier 2027, complété le même jour (création des schémas et seeds)
 
 ## Contexte
 
@@ -67,7 +67,7 @@ Pour revenir en arrière, un second `SWAP` suffit, tant que le run suivant n'a p
 - **Un future grant ouvre toutes les tables du schéma**, quarantaine comprise. Les tables lues par `TOP_CDP_READER` seront fixées avec le contrat (ADR 006), et leurs droits accordés table par table si la liste est plus courte.
 - **Un seul run à la fois.** Deux runs simultanés écriraient dans le même `SILVER__WAP`.
 - **`TOP_TRANSFORMER` peut supprimer `SILVER`.** Prix de l'option A, limité : la Silver se recalcule en entier depuis `TOP_RAW`.
-- **Terraform n'accorde plus de droits dans ces schémas.** En accès géré, seul le propriétaire ou un rôle avec `MANAGE GRANTS` le peut, et `TOP_TERRAFORM` n'a pas ce privilège. La création des schémas et leurs droits se règlent avec l'infrastructure de production.
+- **Terraform n'accorde plus de droits dans ces schémas.** En accès géré, seul le propriétaire ou un rôle avec `MANAGE GRANTS` le peut, et `TOP_TERRAFORM` n'a pas ce privilège. La création des schémas et leurs droits sont fixés dans le complément ci-dessous.
 - **Une journée en retard est partielle dans la Silver.** Les corrections des jours suivants y apportent quelques lignes avant le dépôt lui-même. L'export l'écarte ; un lecteur de Snowflake doit consulter le journal des publications.
 - **Les vues de `STAGING` et `INTERMEDIATE` sont reconstruites en place**, avant l'audit. Aucun consommateur ne les lit.
 - **Silver et Gold demanderont deux `SWAP`**, donc un court instant entre les deux. À traiter au Sprint 4.
@@ -93,8 +93,40 @@ Essais du 2 janvier 2027 dans `TOP_DEV`, rôle `TOP_DEVELOPER`, avec la Silver d
 
 Non vérifié : la lecture réelle par `TOP_CDP_READER`, qui n'a pas accès à `TOP_DEV`. Elle sera prouvée sur `TOP_ANALYTICS`.
 
+## Complément du 2 janvier 2027 : création des schémas et seeds
+
+### Créer `SILVER` et `SILVER__WAP`
+
+| Option | Pour | Contre |
+|--------|------|--------|
+| A. Script SQL versionné, lancé une fois à la main | Aucun droit permanent en plus | `terraform plan` ne voit pas une dérive des droits |
+| B. Terraform, avec un second provider en `TOP_TRANSFORMER` | Tout est dans Terraform | `CREATE SCHEMA` permanent sur `TOP_ANALYTICS` pour le rôle de production |
+| C. Terraform crée, puis transfère la propriété | Un seul outil | Le provider demande `MANAGE GRANTS`, un droit sur tout le compte |
+| D. Le pipeline crée les schémas s'ils manquent | Aucune étape manuelle | Même droit permanent que B |
+
+**Décision : A.** Le script est `infra/terraform/bootstrap/publication_schemas.sql`. `TOP_TERRAFORM` crée les deux schémas vides et les transfère, puis `TOP_TRANSFORMER` accorde les droits.
+
+| Rôle | `SILVER` | `SILVER__WAP` |
+|------|----------|---------------|
+| `TOP_TRANSFORMER` | Propriétaire | Propriétaire |
+| `TOP_DEVELOPER` | Lecture, tables futures comprises | Lecture, tables futures comprises |
+| `TOP_CDP_READER` | `USAGE` ; `SELECT` sur la table sous contrat seule (ADR 006) | Rien |
+
+`TOP_DEVELOPER` lit aussi `SILVER__WAP` : après un audit en échec, c'est là que se trouve la table fautive.
+
+Conséquence : la publication devra vérifier, avant chaque `SWAP`, que les droits des deux schémas sont identiques, `USAGE` des lecteurs mis à part.
+
+### Schéma des seeds
+
+Les vues de `STAGING` et `INTERMEDIATE` lisent les seeds par leur nom complet. Dans un schéma échangé, elles liraient la version précédente des seeds après chaque `SWAP`. Les seeds vont donc dans `REFERENCE`, un schéma à part qui appartient à `TOP_TERRAFORM` et n'est jamais échangé. Comme les vues, ils sont mis à jour en place, avant l'audit.
+
+### Vérifié sur Snowflake
+
+`SWAP` n'exige que la propriété des deux schémas. Les essais dans `TOP_DEV` ne le prouvaient pas : `TOP_DEVELOPER` y avait aussi `CREATE SCHEMA`. Essai du 2 janvier 2027 dans `TOP_ANALYTICS`, avec `TOP_SERVICE` et `TOP_TRANSFORMER`, qui n'a pas ce droit, sur les deux schémas encore vides : un `SWAP` échange tout, `USAGE` du lecteur compris, et un second rend l'état de départ à l'identique. 0,2 seconde chacun.
+
 ## Sources
 
+- [Guide de la ressource grant_ownership](https://github.com/snowflakedb/terraform-provider-snowflake/blob/v2.25.0/docs/guides/grant_ownership_common_use_cases.md)
 - [ALTER SCHEMA](https://docs.snowflake.com/en/sql-reference/sql/alter-schema)
 - [Clonage d'objets](https://docs.snowflake.com/en/user-guide/object-clone)
 - [CREATE SCHEMA](https://docs.snowflake.com/en/sql-reference/sql/create-schema)
