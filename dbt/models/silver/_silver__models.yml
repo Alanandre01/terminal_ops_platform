@@ -1,6 +1,8 @@
 version: 2
 
 # Définitions : docs/semantic_dictionary.md. Une colonne qui n'est jamais vide dans le dictionnaire a un test not_null.
+# Types : ceux du dictionnaire, imposés à la construction par contract: enforced (ADR 006). Un texte trop long fait échouer
+# la construction ; un nombre est arrondi sans erreur.
 # Les tests de ce fichier sont en severity error, sauf mention contraire : une clé en double, un champ obligatoire vide
 # ou une valeur hors liste fausserait les comptages des consommateurs.
 models:
@@ -8,14 +10,23 @@ models:
     description: >
       Mouvements de conteneurs harmonisés, une ligne par mouvement, quel que soit le TOS. Horodatages en UTC. run_id n'est
       pas porté par les lignes : il sera dans le journal des publications.
+    latest_version: 1
+    config:
+      contract:
+        enforced: true
+      # La vue silver_tic_moves, créée par défaut en dbt v2, lirait l'ancien schéma après un SWAP (ADR 006 et 009).
+      latest_version_pointer:
+        enabled: false
     columns:
       - name: move_id
         description: "Identifiant canonique du mouvement (ADR 003)."
+        data_type: varchar(32)
         data_tests:
           - not_null
           - unique
       - name: move_category
         description: "Nature du mouvement."
+        data_type: varchar
         data_tests:
           - not_null
           - accepted_values:
@@ -23,6 +34,7 @@ models:
                 values: [LOAD, DISCHARGE, RESTOW, YARD_MOVE, RECEIVAL, DELIVERY]
       - name: move_status
         description: "Avancement du mouvement. Seul COMPLETED compte dans les KPI."
+        data_type: varchar
         data_tests:
           - not_null
           - accepted_values:
@@ -30,6 +42,7 @@ models:
                 values: [PLANNED, IN_PROGRESS, COMPLETED, CANCELLED]
       - name: container_number
         description: "Conteneur déplacé, numéro normalisé."
+        data_type: varchar(11)
         data_tests:
           - not_null
           # Les deux tables viennent des mêmes lignes : un orphelin est un défaut du code. Un mouvement annulé peut citer un
@@ -43,6 +56,7 @@ models:
                 where: "move_status != 'CANCELLED'"
       - name: vessel_call_id
         description: "Escale du navire. Vide : mouvement de parc ou de porte, ou numéro non fourni par le TOS."
+        data_type: varchar(32)
         data_tests:
           # Un mouvement reste vrai sans son escale : alerte dès 1 ligne. Au-dessus de 100, une escale entière manque (764
           # mouvements en moyenne) ou une clé est fausse : erreur. En dev, la fenêtre de trois jours laisse 24 orphelins.
@@ -56,8 +70,10 @@ models:
                 error_if: ">100"
       - name: che_id
         description: "Engin affecté. Vide : aucun engin affecté."
+        data_type: varchar(32)
       - name: from_location
         description: "Lieu de départ."
+        data_type: varchar
         data_tests:
           - not_null
           - accepted_values:
@@ -65,6 +81,7 @@ models:
                 values: [VESSEL, YARD, GATE]
       - name: to_location
         description: "Lieu d'arrivée."
+        data_type: varchar
         data_tests:
           - not_null
           - accepted_values:
@@ -72,26 +89,34 @@ models:
                 values: [VESSEL, YARD, GATE]
       - name: started_at_utc
         description: "Début, en UTC. Vide : mouvement jamais commencé."
+        data_type: timestamp_ntz
       - name: ended_at_utc
         description: "Fin, en UTC, telle que le TOS la déclare. Vide : mouvement non terminé ou annulé."
+        data_type: timestamp_ntz
       - name: business_date
         description: "Jour de la fin, à l'heure de Paris (ADR 002). Vide comme ended_at_utc."
+        data_type: date
       - name: gross_weight_kg
         description: "Poids brut, en kilogrammes."
+        data_type: number(10,2)
         data_tests:
           - not_null
       - name: corrects_source_record_id
         description: "Identifiant source de la ligne que celle-ci remplace (Alpha)."
+        data_type: varchar
       - name: has_ambiguous_time
         description: "Vrai si une heure reçue existe deux fois, au changement d'heure."
+        data_type: boolean
         data_tests:
           - not_null
       - name: source_system
         description: "TOS d'origine."
+        data_type: varchar
         data_tests:
           - not_null
       - name: terminal_id
         description: "Terminal."
+        data_type: varchar
         data_tests:
           - not_null
           - relationships:
@@ -100,64 +125,85 @@ models:
                 field: terminal_id
       - name: source_record_id
         description: "Identifiant du mouvement dans le TOS, tel que reçu."
+        data_type: varchar
         data_tests:
           - not_null
       - name: source_file
         description: "Chemin du fichier chargé."
+        data_type: varchar
         data_tests:
           - not_null
       - name: loaded_at
         description: "Heure de chargement dans TOP_RAW, en UTC."
+        data_type: timestamp_ntz
         data_tests:
           - not_null
       - name: mapping_version
         description: "Version des tables de correspondance utilisées."
+        data_type: varchar
         data_tests:
           - not_null
+    versions:
+      - v: 1
 
   - name: silver_vessel_calls
     description: >
       Escales harmonisées, une ligne par escale, de son annonce au départ du quai. Horodatages en UTC.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: vessel_call_id
         description: "Identifiant canonique de l'escale (ADR 003)."
+        data_type: varchar(32)
         data_tests:
           - not_null
           - unique
       - name: imo_number
         description: "Numéro IMO du navire, 7 chiffres."
+        data_type: varchar(7)
         data_tests:
           - not_null
       - name: vessel_name
         description: "Nom du navire."
+        data_type: varchar
         data_tests:
           - not_null
       - name: voyage_number
         description: "Numéro de voyage donné par le TOS."
+        data_type: varchar
         data_tests:
           - not_null
       - name: eta_port_utc
         description: "Arrivée prévue au port."
+        data_type: timestamp_ntz
         data_tests:
           - not_null
       - name: ata_port_utc
         description: "Arrivée réelle au port. Vide : navire pas encore arrivé."
+        data_type: timestamp_ntz
       - name: berthed_at_utc
         description: "Accostage. Vide : navire pas encore à quai."
+        data_type: timestamp_ntz
       - name: departed_at_utc
         description: "Départ. Vide : navire pas encore parti."
+        data_type: timestamp_ntz
       - name: business_date
         description: "Jour du départ, à l'heure de Paris (ADR 002). Vide comme departed_at_utc."
+        data_type: date
       - name: has_ambiguous_time
         description: "Vrai si une heure reçue existe deux fois, au changement d'heure."
+        data_type: boolean
         data_tests:
           - not_null
       - name: source_system
         description: "TOS d'origine."
+        data_type: varchar
         data_tests:
           - not_null
       - name: terminal_id
         description: "Terminal."
+        data_type: varchar
         data_tests:
           - not_null
           - relationships:
@@ -166,18 +212,22 @@ models:
                 field: terminal_id
       - name: source_record_id
         description: "Numéro d'escale dans le TOS, tel que reçu."
+        data_type: varchar
         data_tests:
           - not_null
       - name: source_file
         description: "Chemin du fichier chargé."
+        data_type: varchar
         data_tests:
           - not_null
       - name: loaded_at
         description: "Heure de chargement dans TOP_RAW, en UTC."
+        data_type: timestamp_ntz
         data_tests:
           - not_null
       - name: mapping_version
         description: "Version des tables de correspondance en vigueur."
+        data_type: varchar
         data_tests:
           - not_null
 
@@ -185,14 +235,19 @@ models:
     description: >
       Conteneurs du stock initial ou cités par un mouvement publié et non annulé, une ligne par numéro. La traçabilité décrit
       la mention la plus récente : terminal_id est le dernier terminal qui a cité le conteneur, pas sa position.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: container_number
         description: "Numéro normalisé. Clé naturelle."
+        data_type: varchar(11)
         data_tests:
           - not_null
           - unique
       - name: iso_type_code
         description: "Code taille-type ISO 6346 de la mention la plus récente."
+        data_type: varchar(4)
         data_tests:
           - not_null
           # Un code inconnu laisse le TEU vide et fausserait l'occupation du parc. Correction : une ligne dans le seed.
@@ -202,22 +257,28 @@ models:
                 field: iso_type_code
       - name: length_ft
         description: "Longueur en pieds. Vide : code absent de ref_iso_size_type."
+        data_type: number(2,0)
       - name: teu
         description: "Équivalent vingt pieds. Vide comme length_ft."
+        data_type: number(3,2)
       - name: owner_prefix
         description: "Quatre premiers caractères du numéro."
+        data_type: varchar(4)
         data_tests:
           - not_null
       - name: is_check_digit_valid
         description: "Vrai si le chiffre de contrôle ISO 6346 est juste. Un numéro faux est gardé, jamais corrigé."
+        data_type: boolean
         data_tests:
           - not_null
       - name: source_system
         description: "TOS d'origine de la mention."
+        data_type: varchar
         data_tests:
           - not_null
       - name: terminal_id
         description: "Dernier terminal qui a cité le conteneur."
+        data_type: varchar
         data_tests:
           - not_null
           - relationships:
@@ -226,18 +287,22 @@ models:
                 field: terminal_id
       - name: source_record_id
         description: "Identifiant du mouvement, ou numéro tel que reçu pour une ligne de stock."
+        data_type: varchar
         data_tests:
           - not_null
       - name: source_file
         description: "Chemin du fichier chargé."
+        data_type: varchar
         data_tests:
           - not_null
       - name: loaded_at
         description: "Heure de chargement dans TOP_RAW, en UTC."
+        data_type: timestamp_ntz
         data_tests:
           - not_null
       - name: mapping_version
         description: "Version des tables de correspondance en vigueur."
+        data_type: varchar
         data_tests:
           - not_null
 
