@@ -1,6 +1,6 @@
 # ADR 008 - Environnement de développement
 
-Statut : accepté le 17 décembre 2026, complété le 29 décembre 2026 (stock initial)
+Statut : accepté le 17 décembre 2026, complété le 29 décembre 2026 (stock initial) et le 2 janvier 2027 (propriété des schémas échangés)
 
 ## Contexte
 
@@ -41,7 +41,7 @@ Trois contraintes pèsent sur le choix :
 
 2. **Trois jours de données par défaut en développement**, du 24 au 26 octobre 2026. La période contient le changement d'heure du 25. Une variable dbt l'élargit au besoin.
 3. **La protection de la production est un privilège, pas une consigne.** `TOP_DEVELOPER` possède ses schémas `DBT_ALAN_*` et n'a que la lecture ailleurs. Ils sont dans une base à part, `TOP_DEV` : avec le droit de créer des schémas dans `TOP_ANALYTICS`, il pourrait y créer `SILVER` ou `GOLD` avant la production.
-4. **Les schémas de production appartiennent à `TOP_TERRAFORM`.** `TOP_LOADER` et `TOP_TRANSFORMER` y créent des tables et des vues, mais ne peuvent pas supprimer un schéma. Les schémas `SILVER`, `GOLD` et `AUDIT` dépendent de l'ADR 009.
+4. **Les schémas de production appartiennent à `TOP_TERRAFORM`.** `TOP_LOADER` et `TOP_TRANSFORMER` y créent des tables et des vues, mais ne peuvent pas supprimer un schéma. Exception fixée par l'ADR 009 : `SILVER`, `GOLD` et leurs schémas `__WAP` appartiennent à `TOP_TRANSFORMER`, parce que le `SWAP` qui les publie exige leur propriété. `AUDIT` reste à `TOP_TERRAFORM`.
 
 ### Deux postes
 
