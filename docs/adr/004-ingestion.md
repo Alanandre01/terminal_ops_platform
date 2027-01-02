@@ -1,6 +1,6 @@
 # ADR 004 - Ingestion dans Snowflake
 
-Statut : accepté le 17 décembre 2026
+Statut : accepté le 17 décembre 2026, complété le 28 décembre 2026 (fichiers au statut inconnu) et le 2 janvier 2027 (journée du 31 octobre)
 
 ## Contexte
 
@@ -92,6 +92,10 @@ Les journées du 31 octobre au 30 novembre restent dans `landing/` jusqu'au shad
 | C. Ne rien changer | Aucun travail | Au-delà de l'échéance, un `--reload` par dépôt |
 
 **Décision : B.** Un fichier connu comme chargé reste sauté. Au-delà de 64 jours, c'est `LOAD_LOG` qui empêche de reprendre un dépôt traité : un manifeste chargé ou refusé n'est plus candidat, et les noms de fichiers portent la version de leur manifeste, donc un autre manifeste ne peut pas les lister. Le rechargement explicite garde `FORCE = TRUE`, sans changement.
+
+## Complément du 2 janvier 2027 : journée du 31 octobre
+
+La journée du 31 octobre est chargée au Sprint 3 par `run_day.py`, pour prouver le passage de `landing/` à `cdp_export/` en une commande. Seules les journées du 1er au 30 novembre attendent le shadow run, qui garde ses 30 journées. La décision du 28 décembre ne change pas.
 
 ## Sources
 

@@ -33,7 +33,7 @@ Quatre terminaux utilisent trois TOS (Terminal Operating System) différents : A
 
 | Jalon | Contenu | Échéance (semaine 1 : 14 décembre 2026) |
 |-------|---------|------------------------------------------|
-| 1 - Pilote | Contrat v1 exporté pour T1 et T3 (MVP) | Sprint 3, semaine 6 ou 7 |
+| 1 - Pilote | Contrat v1 exporté pour T1, T2 et T3 (MVP) | Sprint 3, semaine 6 ou 7 |
 | 2 - Extension | Trois TOS en Silver, Gold des quatre terminaux | Sprint 4, vers la semaine 9 |
 | 3 - Parité | Shadow run terminé, décision de cut-over | Sprint 5, vers la semaine 11 |
 | 4 - Passation | Runbook, onboarding, exercice d'incident | Sprint 7, vers la semaine 14 |
